@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useHostsStore } from '@renderer/stores/hosts'
 import { subscribeVault, useVaultStore } from '@renderer/stores/vault'
 import { SetupScreen } from './SetupScreen'
 import { UnlockScreen } from './UnlockScreen'
@@ -8,6 +9,13 @@ export function VaultGate({ children }: { children: ReactNode }): React.JSX.Elem
   const status = useVaultStore((s) => s.status)
 
   useEffect(() => subscribeVault(), [])
+
+  // Buang data yang sudah dimuat saat vault terkunci.
+  useEffect(() => {
+    if (status !== 'unlocked') {
+      useHostsStore.setState({ hosts: [], groups: [], keys: [], loaded: false })
+    }
+  }, [status])
 
   if (status === null) return null
   if (status === 'uninitialized') return <SetupScreen />

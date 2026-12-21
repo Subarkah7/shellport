@@ -7,7 +7,17 @@ export const IpcChannels = {
   vaultStatus: 'vault:status',
   vaultSetup: 'vault:setup',
   vaultUnlock: 'vault:unlock',
-  vaultLock: 'vault:lock'
+  vaultLock: 'vault:lock',
+  hostsList: 'hosts:list',
+  hostsUpsert: 'hosts:upsert',
+  hostsDuplicate: 'hosts:duplicate',
+  hostsDelete: 'hosts:delete',
+  hostsMove: 'hosts:move',
+  groupsList: 'groups:list',
+  groupsCreate: 'groups:create',
+  groupsRename: 'groups:rename',
+  groupsDelete: 'groups:delete',
+  keysList: 'keys:list'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]

@@ -6,6 +6,7 @@ import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/utils'
 import { useUiStore, type Section } from '@renderer/stores/ui'
 import { VaultGate } from '@renderer/features/vault/VaultGate'
+import { HostsView } from '@renderer/features/hosts/HostsView'
 
 const NAV: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: 'hosts', label: 'Hosts', icon: Server },
@@ -78,8 +79,14 @@ function Workspace(): React.JSX.Element {
         <header className="flex h-12 items-center border-b px-4 text-sm font-medium">
           {current?.label}
         </header>
-        <section className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-          Belum ada isi — dibangun di milestone berikutnya.
+        <section className="min-h-0 flex-1">
+          {section === 'hosts' ? (
+            <HostsView />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              Belum ada isi — dibangun di milestone berikutnya.
+            </div>
+          )}
         </section>
         <footer className="border-t px-4 py-1.5 text-xs text-muted-foreground">
           {info

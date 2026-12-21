@@ -20,6 +20,22 @@ const api: ShellportApi = {
         ipcRenderer.removeListener(IpcEvents.vaultChanged, handler)
       }
     }
+  },
+  hosts: {
+    list: () => ipcRenderer.invoke(IpcChannels.hostsList),
+    upsert: (input) => ipcRenderer.invoke(IpcChannels.hostsUpsert, input),
+    duplicate: (id) => ipcRenderer.invoke(IpcChannels.hostsDuplicate, { id }),
+    delete: (id) => ipcRenderer.invoke(IpcChannels.hostsDelete, { id }),
+    move: (id, groupId) => ipcRenderer.invoke(IpcChannels.hostsMove, { id, groupId })
+  },
+  groups: {
+    list: () => ipcRenderer.invoke(IpcChannels.groupsList),
+    create: (name, color = null) => ipcRenderer.invoke(IpcChannels.groupsCreate, { name, color }),
+    rename: (id, name) => ipcRenderer.invoke(IpcChannels.groupsRename, { id, name }),
+    delete: (id) => ipcRenderer.invoke(IpcChannels.groupsDelete, { id })
+  },
+  keys: {
+    list: () => ipcRenderer.invoke(IpcChannels.keysList)
   }
 }
 

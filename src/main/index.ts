@@ -4,6 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { IpcEvents } from '../shared/channels'
 import { openDatabase, type DbHandle } from './db/client'
+import { HostsRepo } from './db/hosts-repo'
 import { getSetting, SettingKeys } from './db/settings'
 import { registerIpc } from './ipc'
 import { buildAppMenu } from './menu'
@@ -85,7 +86,7 @@ void app.whenReady().then(() => {
   powerMonitor.on('lock-screen', () => vault.lock())
 
   buildAppMenu({ lockNow: () => vault.lock() })
-  registerIpc({ vault })
+  registerIpc({ vault, hostsRepo: new HostsRepo(db, vault) })
   createWindow()
 
   app.on('activate', () => {

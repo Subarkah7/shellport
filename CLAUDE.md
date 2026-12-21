@@ -32,3 +32,11 @@
   butuh rahasia harus menolak bila `vault.isUnlocked()` false.
 - Test DB pakai `memoryDb()` dan `FAST_ARGON2` dari `tests/helpers/db.ts`.
 - Env `SHELLPORT_USER_DATA=<dir>` mengganti folder data app (untuk test E2E; jangan sentuh data asli).
+- Kanal IPC yang menyentuh data pengguna wajib memakai `handle(..., { guard: () => vault.isUnlocked() })`.
+- Operasi yang bisa gagal karena validasi pengguna mengembalikan `Result<T>` (lihat `src/shared/ipc.ts`)
+  dengan pesan yang aman ditampilkan; error lain cukup di-throw.
+- Data yang dikirim ke renderer memakai tipe `*Summary` tanpa kolom `*_enc` (mis. `hasPassword`).
+- Dialog dengan form: taruh state form di komponen anak di dalam `DialogContent` (di-mount ulang
+  tiap dialog dibuka) — jangan reset state lewat `useEffect` (dilarang lint react-hooks).
+- Komponen shadcn: CLI `shadcn add` salah membaca alias `utils` di repo ini. Kalau dipakai,
+  cek ulang import `cn` → `@renderer/lib/utils` dan jangan biarkan paket npm `cn` terinstall.

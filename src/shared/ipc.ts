@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { GroupSummary, HostInput, HostSummary, KeySummary } from './hosts'
 import type { SetupVaultInput, UnlockResult, UnlockVaultInput, VaultStatus } from './vault'
 
 /**
@@ -20,6 +21,9 @@ export const AppInfoSchema = z.object({
 })
 export type AppInfo = z.infer<typeof AppInfoSchema>
 
+/** Hasil operasi yang bisa gagal karena validasi; `error` aman ditampilkan ke pengguna. */
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
 /** API yang diekspos preload ke renderer sebagai `window.api`. */
 export interface ShellportApi {
   app: {
@@ -32,5 +36,21 @@ export interface ShellportApi {
     lock: () => Promise<void>
     /** Berlangganan perubahan status (mis. auto-lock). Mengembalikan fungsi unsubscribe. */
     onChanged: (listener: (status: VaultStatus) => void) => () => void
+  }
+  hosts: {
+    list: () => Promise<HostSummary[]>
+    upsert: (input: HostInput) => Promise<Result<HostSummary>>
+    duplicate: (id: string) => Promise<HostSummary>
+    delete: (id: string) => Promise<void>
+    move: (id: string, groupId: string | null) => Promise<void>
+  }
+  groups: {
+    list: () => Promise<GroupSummary[]>
+    create: (name: string, color?: string | null) => Promise<GroupSummary>
+    rename: (id: string, name: string) => Promise<void>
+    delete: (id: string) => Promise<void>
+  }
+  keys: {
+    list: () => Promise<KeySummary[]>
   }
 }
