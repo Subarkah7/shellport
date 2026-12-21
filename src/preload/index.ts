@@ -112,6 +112,12 @@ const api: ShellportApi = {
     onStatus: (listener) =>
       subscribe<{ id: string; status: ForwardStatus }>(IpcEvents.forwardStatus, listener)
   },
+  import: {
+    pickFile: (kind) => ipcRenderer.invoke(IpcChannels.importPick, { kind }),
+    previewSshConfig: (path) => ipcRenderer.invoke(IpcChannels.importSshConfig, { path }),
+    previewCsv: (path) => ipcRenderer.invoke(IpcChannels.importCsv, { path }),
+    commit: (input) => ipcRenderer.invoke(IpcChannels.importCommit, input)
+  },
   snippets: {
     list: () => ipcRenderer.invoke(IpcChannels.snippetsList),
     upsert: (input) => ipcRenderer.invoke(IpcChannels.snippetsUpsert, input),

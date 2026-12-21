@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { ForwardInput, ForwardStatus, ForwardSummary } from './forwards'
 import type { GroupSummary, HostInput, HostSummary } from './hosts'
+import type { ImportCommitInput, ImportPreview, ImportSummary } from './import'
 import type {
   GenerateKeyInput,
   ImportKeyInput,
@@ -115,6 +116,14 @@ export interface ShellportApi {
     start: (id: string, password?: string) => Promise<Result<null>>
     stop: (id: string) => Promise<void>
     onStatus: (listener: (e: { id: string; status: ForwardStatus }) => void) => () => void
+  }
+  import: {
+    /** Dialog pilih file di main. null = dibatalkan. */
+    pickFile: (kind: 'ssh-config' | 'csv') => Promise<string | null>
+    /** Tanpa path = ~/.ssh/config. */
+    previewSshConfig: (path?: string) => Promise<FsResult<ImportPreview>>
+    previewCsv: (path: string) => Promise<FsResult<ImportPreview>>
+    commit: (input: ImportCommitInput) => Promise<Result<ImportSummary>>
   }
   snippets: {
     list: () => Promise<SnippetSummary[]>

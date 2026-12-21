@@ -84,6 +84,13 @@ function useItems(): Item[] {
       ['Split ke bawah', () => void splitFocused('column'), hasTerminal],
       ['Tampilkan/sembunyikan panel snippet', () => useSnippetsStore.getState().togglePanel()],
       ['Buka Hosts', () => goSection('hosts')],
+      [
+        'Import host (~/.ssh/config / CSV)',
+        () => {
+          goSection('hosts')
+          useHostsStore.getState().setImportOpen(true)
+        }
+      ],
       ['Buka Keychain', () => goSection('keychain')],
       ['Buka Port Forwarding', () => goSection('forwarding')],
       ['Buka Snippets', () => goSection('snippets')],

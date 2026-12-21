@@ -9,6 +9,9 @@ terenkripsi dengan master password. Rencana lengkap: [docs/PLAN.md](docs/PLAN.md
 - **Vault** — master password (Argon2id) + enkripsi per-field AES-256-GCM; auto-lock saat idle,
   sleep, atau layar terkunci. Mengunci vault menutup semua sesi, SFTP, dan tunnel.
 - **Hosts** — grup, tag, warna, pencarian, duplikasi, drag antar grup, jump host (1 level).
+- **Import** — dari `~/.ssh/config` (Include, `Host *`, IdentityFile → Keychain, ProxyJump → jump host,
+  Local/Remote/DynamicForward → preset tunnel) atau CSV (`label,hostname,port,username,group,tags`),
+  dengan preview sebelum disimpan.
 - **Terminal** — xterm.js, tab, split pane, search, tema (6 preset), font, cursor,
   copy-on-select, reconnect otomatis dengan backoff, verifikasi host key (SHA256).
 - **Keychain** — import (OpenSSH, PEM, PKCS#8, PuTTY; passphrase), generate Ed25519/RSA 4096.
@@ -70,7 +73,8 @@ build bila modul native (`better-sqlite3`, `argon2`) untuk OS/arsitektur target 
 
 ## Batasan yang diketahui (MVP)
 
-- Belum ada sync/cloud, import `~/.ssh/config`, auto-update, atau code signing.
+- Belum ada sync/cloud, auto-update, atau code signing.
+- Import `ssh_config`: blok `Match`, `ProxyCommand`, dan ProxyJump bertingkat dilewati (dengan peringatan).
 - Jump host maksimal 1 level dan harus menyimpan kredensialnya sendiri.
 - Koneksi SFTP yang putus perlu dibuka ulang (belum auto-reconnect).
 - Shortcut Windows/Linux memakai Ctrl+Shift (Ctrl+W/D/F/K dipakai shell).

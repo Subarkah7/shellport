@@ -16,10 +16,12 @@ import { ForwardsRepo } from './db/forwards-repo'
 import { SnippetsRepo } from './db/snippets-repo'
 import { ForwardManager } from './forward/forward-manager'
 import { broadcastForwardStatus } from './ipc/forwards'
+import { ImportService } from './import/import-service'
+import { homedir, userInfo } from 'node:os'
 import { KeysRepo } from './keys/keys-repo'
 import { HostKeyVerifier, KnownHostsRepo } from './ssh/hostkey'
 import { SessionManager } from './ssh/session-manager'
-import { resolveTarget } from './ssh/target'
+import { defaultAgent, resolveTarget } from './ssh/target'
 import { buildAppMenu } from './menu'
 import { AutoLock, DEFAULT_AUTO_LOCK_MINUTES } from './vault/auto-lock'
 import { Vault } from './vault/vault'
@@ -139,20 +141,30 @@ void app.whenReady().then(() => {
       sftp.closeAll()
       forwards.stopAll()
       clearPickedKeyFiles()
+      importer.clear()
     }
   })
 
   buildAppMenu({ lockNow: () => vault.lock() }, { dev: is.dev })
+  const keysRepo = new KeysRepo(db, vault)
+  const forwardsRepo = new ForwardsRepo(db)
+  const importer = new ImportService(hostsRepo, keysRepo, forwardsRepo, {
+    home: homedir(),
+    localUser: userInfo().username,
+    hasAgent: !!defaultAgent()
+  })
+
   registerIpc({
     db,
     vault,
     hostsRepo,
-    keysRepo: new KeysRepo(db, vault),
+    keysRepo,
     sessions,
     sftp,
-    forwardsRepo: new ForwardsRepo(db),
+    forwardsRepo,
     forwards,
-    snippetsRepo: new SnippetsRepo(db)
+    snippetsRepo: new SnippetsRepo(db),
+    importer
   })
   createWindow()
 

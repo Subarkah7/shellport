@@ -35,6 +35,7 @@ export interface Launched {
 
 /** Jalankan Shellport dengan folder data baru (tidak menyentuh data asli pengguna). */
 export async function launchApp(
+  extraEnv: Record<string, string> = {},
   dataDir = mkdtempSync(join(tmpdir(), 'shellport-e2e-'))
 ): Promise<Launched> {
   const packaged = process.env['SHELLPORT_E2E_APP']
@@ -42,7 +43,7 @@ export async function launchApp(
     ...(packaged
       ? { executablePath: packaged, args: [] }
       : { args: [resolve(__dirname, '../..')] }),
-    env: { ...process.env, SHELLPORT_USER_DATA: dataDir } as Record<string, string>
+    env: { ...process.env, SHELLPORT_USER_DATA: dataDir, ...extraEnv } as Record<string, string>
   })
   const page = await app.firstWindow()
   return {
@@ -93,11 +94,15 @@ export async function addHost(page: Page, label: string): Promise<void> {
   await expect(dialog).toBeHidden()
 }
 
-/** Terima dialog host key bila muncul (server uji belum dikenal di folder data baru). */
-export async function acceptHostKeyIfAsked(page: Page): Promise<void> {
-  const trust = page.getByRole('button', { name: 'Percaya & lanjutkan' })
-  await trust.waitFor({ timeout: 15_000 })
-  await trust.click()
+/**
+ * Terima dialog host key. `target` ("host:port") memastikan yang diterima adalah dialog untuk host itu —
+ * penting saat lewat jump host (dua dialog berurutan; dialog pertama masih beranimasi saat ditutup).
+ */
+export async function acceptHostKeyIfAsked(page: Page, target?: string): Promise<void> {
+  const dialog = page.locator('[data-hostkey-check]', target ? { hasText: target } : {})
+  await dialog.waitFor({ timeout: 15_000 })
+  await dialog.getByRole('button', { name: 'Percaya & lanjutkan' }).click()
+  await expect(dialog).toBeHidden()
 }
 
 /** Cari teks di buffer terminal pane aktif; kembalikan hitungan "i/n". */

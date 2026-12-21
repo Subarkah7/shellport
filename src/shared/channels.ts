@@ -51,6 +51,10 @@ export const IpcChannels = {
   snippetsList: 'snippets:list',
   snippetsUpsert: 'snippets:upsert',
   snippetsDelete: 'snippets:delete',
+  importPick: 'import:pick',
+  importSshConfig: 'import:sshconfig',
+  importCsv: 'import:csv',
+  importCommit: 'import:commit',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update'
 } as const

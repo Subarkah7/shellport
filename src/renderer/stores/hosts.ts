@@ -13,6 +13,9 @@ interface HostsState {
   groupFilter: GroupFilter
   query: string
   view: HostView
+  /** Dialog import terbuka (bisa dibuka dari command palette). */
+  importOpen: boolean
+  setImportOpen: (open: boolean) => void
   load: () => Promise<void>
   setGroupFilter: (filter: GroupFilter) => void
   setQuery: (query: string) => void
@@ -27,6 +30,8 @@ export const useHostsStore = create<HostsState>()((set, get) => ({
   groupFilter: 'all',
   query: '',
   view: 'grid',
+  importOpen: false,
+  setImportOpen: (importOpen) => set({ importOpen }),
   load: async () => {
     const [hosts, groups, keys] = await Promise.all([
       window.api.hosts.list(),

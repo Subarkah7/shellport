@@ -9,7 +9,8 @@ import {
   Search,
   Server,
   Inbox,
-  Layers
+  Layers,
+  Download
 } from 'lucide-react'
 import { searchHosts, type GroupSummary, type HostSummary } from '@shared/hosts'
 import { ConfirmDialog, PromptDialog } from '@renderer/components/ConfirmDialog'
@@ -29,6 +30,7 @@ import { useHostsStore, type GroupFilter } from '@renderer/stores/hosts'
 import { connectHost } from '@renderer/features/terminal/connect'
 import { openSftp } from '@renderer/features/sftp/actions'
 import { HostFormDialog } from './HostFormDialog'
+import { ImportHostsDialog } from './ImportHostsDialog'
 
 const DRAG_TYPE = 'application/x-shellport-host'
 
@@ -41,8 +43,19 @@ type DialogState =
   | { kind: 'group-delete'; group: GroupSummary }
 
 export function HostsView(): React.JSX.Element {
-  const { hosts, groups, loaded, groupFilter, query, view, load, setQuery, setView } =
-    useHostsStore()
+  const {
+    hosts,
+    groups,
+    loaded,
+    groupFilter,
+    query,
+    view,
+    load,
+    setQuery,
+    setView,
+    importOpen,
+    setImportOpen
+  } = useHostsStore()
   const [dialog, setDialog] = useState<DialogState>({ kind: 'none' })
   const close = (): void => setDialog({ kind: 'none' })
 
@@ -107,6 +120,10 @@ export function HostsView(): React.JSX.Element {
             >
               <List />
             </Button>
+            <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+              <Download />
+              Import
+            </Button>
             <Button size="sm" onClick={() => setDialog({ kind: 'host-form', host: null })}>
               <Plus />
               Host baru
@@ -119,6 +136,7 @@ export function HostsView(): React.JSX.Element {
             <EmptyState
               hasHosts={hosts.length > 0}
               onCreate={() => setDialog({ kind: 'host-form', host: null })}
+              onImport={() => setImportOpen(true)}
             />
           ) : (
             <div
@@ -145,6 +163,11 @@ export function HostsView(): React.JSX.Element {
         </div>
       </div>
 
+      <ImportHostsDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => void load()}
+      />
       <HostFormDialog
         open={dialog.kind === 'host-form'}
         host={dialog.kind === 'host-form' ? dialog.host : null}
@@ -444,10 +467,12 @@ function HostItem({
 
 function EmptyState({
   hasHosts,
-  onCreate
+  onCreate,
+  onImport
 }: {
   hasHosts: boolean
   onCreate: () => void
+  onImport: () => void
 }): React.JSX.Element {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground">
@@ -457,10 +482,16 @@ function EmptyState({
       ) : (
         <>
           <p>Belum ada host. Tambahkan server pertamamu.</p>
-          <Button size="sm" onClick={onCreate}>
-            <Plus />
-            Host baru
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={onImport}>
+              <Download />
+              Import dari ~/.ssh/config
+            </Button>
+            <Button size="sm" onClick={onCreate}>
+              <Plus />
+              Host baru
+            </Button>
+          </div>
         </>
       )}
     </div>

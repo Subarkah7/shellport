@@ -86,3 +86,7 @@
   `clickMenu()`; output terminal diverifikasi lewat fitur search (canvas WebGL tidak bisa dibaca DOM).
 - Packaging: `build/after-pack.cjs` menolak build bila modul native untuk target tidak ada.
   macOS x64 hanya bisa dibangun di Mac Intel (argon2 tanpa prebuild darwin-x64).
+- Import (fase 2): parser `src/main/import/ssh-config.ts` & `csv.ts` (murni, teruji), orkestrasi di
+  `import-service.ts` (preview → token → commit). Isi private key hanya dibaca main saat commit.
+  Env `SHELLPORT_SSH_CONFIG` / `SHELLPORT_TEST_IMPORT_FILE` untuk test. Key fixture yang dipakai
+  `ssh` CLI: pakai `sshCliKeyPath()` (git checkout = mode 0644, ssh menolaknya).
