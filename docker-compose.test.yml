@@ -1,11 +1,14 @@
 # Server SSH lokal untuk pengujian (lihat docs/PLAN.md › Testing).
-#   docker compose -f docker-compose.test.yml up -d
+#   npm run test:ssh:up
 # User: shellport / password: shellport-test  (juga menerima tests/fixtures/ssh/test_ed25519)
+#
+# - ssh        : 127.0.0.1:2222 dari laptop (juga dipakai sebagai jump host)
+# - ssh-target : TIDAK dibuka ke laptop; hanya bisa dijangkau dari "ssh" sebagai ssh-target:2222
 services:
   ssh:
     image: lscr.io/linuxserver/openssh-server:latest
     container_name: shellport-test-ssh
-    environment:
+    environment: &env
       - PUID=1000
       - PGID=1000
       - TZ=Etc/UTC
@@ -14,8 +17,16 @@ services:
       - PASSWORD_ACCESS=true
       - SUDO_ACCESS=false
       - PUBLIC_KEY=ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMtJSfMFNxoAs6FurOzXzbOWC4c4z8ym5ydHPd010Bz3 shellport-test-only
-    volumes:
+    volumes: &vols
       - ./tests/docker/install-tools.sh:/custom-cont-init.d/10-install-tools.sh:ro
     ports:
       - '127.0.0.1:2222:2222'
+    restart: unless-stopped
+
+  ssh-target:
+    image: lscr.io/linuxserver/openssh-server:latest
+    container_name: shellport-test-ssh-target
+    hostname: ssh-target
+    environment: *env
+    volumes: *vols
     restart: unless-stopped

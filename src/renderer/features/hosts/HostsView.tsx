@@ -370,7 +370,10 @@ function HostItem({
   onDuplicate: () => void
   onDelete: () => void
 }): React.JSX.Element {
-  const address = `${host.username}@${host.hostname}${host.port !== 22 ? `:${host.port}` : ''}`
+  const jumpLabel = useHostsStore((s) =>
+    host.jumpHostId ? s.hosts.find((h) => h.id === host.jumpHostId)?.label : undefined
+  )
+  const address = `${host.username}@${host.hostname}${host.port !== 22 ? `:${host.port}` : ''}${jumpLabel ? ` · via ${jumpLabel}` : ''}`
   const avatar = (
     <div
       className="flex size-9 shrink-0 items-center justify-center rounded-md text-white"

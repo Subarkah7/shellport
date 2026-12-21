@@ -36,6 +36,8 @@ const SHORTCUTS: [string, string][] = [
   ['Pindah ke tab 1–9', isMac ? '⌘1 … ⌘9' : 'Alt+1 … Alt+9'],
   ['Copy / paste', isMac ? '⌘C / ⌘V' : 'Ctrl+Shift+C / Ctrl+Shift+V'],
   ['Ke halaman Hosts', isMac ? '⇧⌘H' : 'Ctrl+Shift+H'],
+  ['Command palette', isMac ? '⌘K' : 'Ctrl+Shift+K'],
+  ['Panel snippet', isMac ? '⇧⌘S' : 'Ctrl+Shift+S'],
   ['Lock vault', isMac ? '⇧⌘L' : 'Ctrl+Shift+L'],
   ['Settings', isMac ? '⌘,' : 'Ctrl+,']
 ]

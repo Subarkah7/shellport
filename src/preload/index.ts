@@ -8,6 +8,7 @@ import {
 } from '../shared/channels'
 import type { ShellportApi } from '../shared/ipc'
 import type { HostKeyPrompt, SessionStatus } from '../shared/session'
+import type { ForwardStatus } from '../shared/forwards'
 import type { UiCommand } from '../shared/settings'
 import type { SftpStatus, TransferInfo } from '../shared/sftp'
 import type { VaultStatus } from '../shared/vault'
@@ -101,6 +102,20 @@ const api: ShellportApi = {
     onStatus: (id, listener) => subscribe<SftpStatus>(sftpChannels.status(sessionId(id)), listener),
     onTransfer: (id, listener) =>
       subscribe<TransferInfo>(sftpChannels.progress(sessionId(id)), listener)
+  },
+  forwards: {
+    list: () => ipcRenderer.invoke(IpcChannels.forwardList),
+    upsert: (input) => ipcRenderer.invoke(IpcChannels.forwardUpsert, input),
+    delete: (id) => ipcRenderer.invoke(IpcChannels.forwardDelete, { id }),
+    start: (id, password) => ipcRenderer.invoke(IpcChannels.forwardStart, { id, password }),
+    stop: (id) => ipcRenderer.invoke(IpcChannels.forwardStop, { id }),
+    onStatus: (listener) =>
+      subscribe<{ id: string; status: ForwardStatus }>(IpcEvents.forwardStatus, listener)
+  },
+  snippets: {
+    list: () => ipcRenderer.invoke(IpcChannels.snippetsList),
+    upsert: (input) => ipcRenderer.invoke(IpcChannels.snippetsUpsert, input),
+    delete: (id) => ipcRenderer.invoke(IpcChannels.snippetsDelete, { id })
   },
   local: {
     home: () => ipcRenderer.invoke(IpcChannels.localHome),

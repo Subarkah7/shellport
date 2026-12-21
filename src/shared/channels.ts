@@ -43,6 +43,14 @@ export const IpcChannels = {
   localMkdir: 'local:mkdir',
   localRename: 'local:rename',
   localTrash: 'local:trash',
+  forwardList: 'forward:list',
+  forwardUpsert: 'forward:upsert',
+  forwardDelete: 'forward:delete',
+  forwardStart: 'forward:start',
+  forwardStop: 'forward:stop',
+  snippetsList: 'snippets:list',
+  snippetsUpsert: 'snippets:upsert',
+  snippetsDelete: 'snippets:delete',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update'
 } as const
@@ -53,6 +61,8 @@ export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
 export const IpcEvents = {
   vaultChanged: 'vault:changed',
   hostkeyVerify: 'hostkey:verify',
+  /** Status tunnel (dikirim ke semua jendela). */
+  forwardStatus: 'forward:status',
   /** Perintah dari menu aplikasi (accelerator) → renderer. */
   uiCommand: 'ui:command'
 } as const

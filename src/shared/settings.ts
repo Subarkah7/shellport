@@ -67,6 +67,8 @@ export const UI_COMMANDS = [
   'focus-next-pane',
   'go-home',
   'open-settings',
+  'command-palette',
+  'toggle-snippets',
   'tab-1',
   'tab-2',
   'tab-3',

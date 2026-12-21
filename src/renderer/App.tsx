@@ -12,6 +12,14 @@ import { HostKeyDialog } from '@renderer/features/terminal/HostKeyDialog'
 import { TabBar } from '@renderer/features/terminal/TabBar'
 import { TabPanes } from '@renderer/features/terminal/PaneTree'
 import { SftpView } from '@renderer/features/sftp/SftpView'
+import { ForwardingView } from '@renderer/features/forwarding/ForwardingView'
+import { SnippetsView } from '@renderer/features/snippets/SnippetsView'
+import { SnippetsPanel } from '@renderer/features/snippets/SnippetsPanel'
+import { RunSnippetDialog } from '@renderer/features/snippets/RunSnippetDialog'
+import { useSnippetRun } from '@renderer/features/snippets/run'
+import { CommandPalette } from '@renderer/features/palette/CommandPalette'
+import { useForwardsStore } from '@renderer/stores/forwards'
+import { useSnippetsStore } from '@renderer/stores/snippets'
 import { applyTerminalSettings } from '@renderer/features/terminal/registry'
 import { useUiCommands } from '@renderer/features/terminal/useUiCommands'
 import { SettingsView } from '@renderer/features/settings/SettingsView'
@@ -47,9 +55,15 @@ function Workspace(): React.JSX.Element {
   const [info, setInfo] = useState<AppInfo | null>(null)
   const terminalSettings = useSettingsStore((s) => s.settings.terminal)
 
+  const snippetPanelOpen = useSnippetsStore((s) => s.panelOpen)
+  const snippetError = useSnippetRun((s) => s.error)
+  const activeIsTerminal = tabs.some((t) => t.id === active && t.kind === 'terminal')
+
   useEffect(() => {
     void window.api.app.info().then(setInfo)
     void useSettingsStore.getState().load()
+    void useForwardsStore.getState().load()
+    return useForwardsStore.getState().subscribe()
   }, [])
 
   // Terapkan perubahan tema/font/cursor ke semua terminal yang terbuka.
@@ -101,33 +115,55 @@ function Workspace(): React.JSX.Element {
 
       <main className="flex min-w-0 flex-1 flex-col">
         <TabBar homeLabel={current?.label ?? 'Home'} />
-        <section className={cn('min-h-0 flex-1', active !== 'home' && 'hidden')}>
-          {section === 'hosts' ? (
-            <HostsView />
-          ) : section === 'keychain' ? (
-            <KeychainView />
-          ) : section === 'settings' ? (
-            <SettingsView />
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              Belum ada isi — dibangun di milestone berikutnya.
-            </div>
-          )}
-        </section>
-        {/* Terminal tetap ter-mount saat tab lain aktif agar buffer & scrollback tidak hilang. */}
-        {tabs.map((t) => (
-          <section
-            key={t.id}
-            className={cn('min-h-0 flex-1', active !== t.id && 'hidden')}
-            aria-hidden={active !== t.id}
+        <div className="flex min-h-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <section className={cn('min-h-0 flex-1', active !== 'home' && 'hidden')}>
+              {section === 'hosts' ? (
+                <HostsView />
+              ) : section === 'keychain' ? (
+                <KeychainView />
+              ) : section === 'forwarding' ? (
+                <ForwardingView />
+              ) : section === 'snippets' ? (
+                <SnippetsView />
+              ) : (
+                <SettingsView />
+              )}
+            </section>
+            {/* Terminal tetap ter-mount saat tab lain aktif agar buffer & scrollback tidak hilang. */}
+            {tabs.map((t) => (
+              <section
+                key={t.id}
+                className={cn('min-h-0 flex-1', active !== t.id && 'hidden')}
+                aria-hidden={active !== t.id}
+              >
+                {t.kind === 'terminal' ? (
+                  <TabPanes tab={t} visible={active === t.id} />
+                ) : (
+                  <SftpView sftpId={t.sftpId} />
+                )}
+              </section>
+            ))}
+          </div>
+          {activeIsTerminal && snippetPanelOpen && <SnippetsPanel />}
+        </div>
+        {snippetError && (
+          <div
+            role="alert"
+            data-testid="snippet-error"
+            className="flex items-center gap-3 border-t bg-amber-500/10 px-4 py-1.5 text-xs"
           >
-            {t.kind === 'terminal' ? (
-              <TabPanes tab={t} visible={active === t.id} />
-            ) : (
-              <SftpView sftpId={t.sftpId} />
-            )}
-          </section>
-        ))}
+            {snippetError}
+            <button
+              className="ml-auto underline"
+              onClick={() => useSnippetRun.getState().setError(null)}
+            >
+              tutup
+            </button>
+          </div>
+        )}
+        <RunSnippetDialog />
+        <CommandPalette />
         <HostKeyDialog />
         <PasswordPromptDialog />
         <footer className="border-t px-4 py-1.5 text-xs text-muted-foreground">

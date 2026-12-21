@@ -3,6 +3,8 @@ import type { UiCommand } from '@shared/settings'
 import { isTerminal, useSessionsStore } from '@renderer/stores/sessions'
 import { useUiStore } from '@renderer/stores/ui'
 import { closeWorkspaceTab } from '@renderer/features/sftp/actions'
+import { usePalette } from '@renderer/features/palette/store'
+import { useSnippetsStore } from '@renderer/stores/snippets'
 import { reconnectSession, splitFocused } from './connect'
 
 /** Menjalankan perintah dari menu aplikasi (accelerator) di renderer. */
@@ -41,6 +43,10 @@ export function runUiCommand(command: UiCommand): void {
     }
     case 'go-home':
       return store.setActive('home')
+    case 'command-palette':
+      return usePalette.getState().setOpen(!usePalette.getState().open)
+    case 'toggle-snippets':
+      return useSnippetsStore.getState().togglePanel()
     case 'open-settings':
       useUiStore.getState().setSection('settings')
       return store.setActive('home')

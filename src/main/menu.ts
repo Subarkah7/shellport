@@ -22,7 +22,10 @@ export const SHORTCUTS: Record<Exclude<UiCommand, `tab-${number}`>, string> = {
   'prev-tab': isMac ? 'Cmd+Shift+[' : 'Ctrl+Shift+Tab',
   'focus-next-pane': isMac ? 'Cmd+]' : 'Ctrl+Shift+]',
   'go-home': isMac ? 'Cmd+Shift+H' : 'Ctrl+Shift+H',
-  'open-settings': isMac ? 'Cmd+,' : 'Ctrl+,'
+  'open-settings': isMac ? 'Cmd+,' : 'Ctrl+,',
+  // Ctrl+K di shell = hapus sampai akhir baris, jadi Windows/Linux pakai Ctrl+Shift+K.
+  'command-palette': isMac ? 'Cmd+K' : 'Ctrl+Shift+K',
+  'toggle-snippets': isMac ? 'Cmd+Shift+S' : 'Ctrl+Shift+S'
 }
 
 function send(command: UiCommand): void {
@@ -67,6 +70,7 @@ export function buildAppMenu(actions: MenuActions, opts: { dev: boolean }): void
       label: 'File',
       submenu: [
         item('Hosts', 'go-home'),
+        item('Command palette', 'command-palette'),
         { type: 'separator' },
         item('Tutup pane / tab', 'close-pane'),
         item('Reconnect', 'reconnect'),
@@ -101,6 +105,7 @@ export function buildAppMenu(actions: MenuActions, opts: { dev: boolean }): void
         item('Split ke kanan', 'split-right'),
         item('Split ke bawah', 'split-down'),
         item('Pane berikutnya', 'focus-next-pane'),
+        item('Panel snippet', 'toggle-snippets'),
         { type: 'separator' },
         item('Tab berikutnya', 'next-tab'),
         item('Tab sebelumnya', 'prev-tab'),

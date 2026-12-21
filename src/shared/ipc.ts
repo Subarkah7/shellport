@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ForwardInput, ForwardStatus, ForwardSummary } from './forwards'
 import type { GroupSummary, HostInput, HostSummary } from './hosts'
 import type {
   GenerateKeyInput,
@@ -11,6 +12,7 @@ import type {
 import type { HostKeyPrompt, OpenSessionInput, SessionStatus } from './session'
 import type { AppSettings, UiCommand, UpdateSettingsInput } from './settings'
 import type { FileEntry, FsResult, SftpStatus, TransferInfo } from './sftp'
+import type { SnippetInput, SnippetSummary } from './snippets'
 import type { SetupVaultInput, UnlockResult, UnlockVaultInput, VaultStatus } from './vault'
 
 /**
@@ -105,6 +107,19 @@ export interface ShellportApi {
     clearFinished: (sftpId: string) => Promise<void>
     onStatus: (sftpId: string, listener: (status: SftpStatus) => void) => () => void
     onTransfer: (sftpId: string, listener: (info: TransferInfo) => void) => () => void
+  }
+  forwards: {
+    list: () => Promise<ForwardSummary[]>
+    upsert: (input: ForwardInput) => Promise<Result<string>>
+    delete: (id: string) => Promise<void>
+    start: (id: string, password?: string) => Promise<Result<null>>
+    stop: (id: string) => Promise<void>
+    onStatus: (listener: (e: { id: string; status: ForwardStatus }) => void) => () => void
+  }
+  snippets: {
+    list: () => Promise<SnippetSummary[]>
+    upsert: (input: SnippetInput) => Promise<Result<SnippetSummary>>
+    delete: (id: string) => Promise<void>
   }
   local: {
     home: () => Promise<string>

@@ -13,10 +13,13 @@ export type TargetAuth =
 /** Semua yang dibutuhkan untuk membuka koneksi. Hanya hidup di main process. */
 export interface ConnectTarget {
   hostId: string
+  label: string
   hostname: string
   port: number
   username: string
   auth: TargetAuth
+  /** Jump host (ProxyJump), maksimal 1 level. */
+  jump?: ConnectTarget
 }
 
 export interface SecretDecryptor {
@@ -41,12 +44,25 @@ export function resolveTarget(
 ): ConnectTarget {
   const host = db.select().from(hosts).where(eq(hosts.id, hostId)).get()
   if (!host) throw new SessionError('Host tidak ditemukan')
+
+  let jump: ConnectTarget | undefined
   if (host.jumpHostId) {
-    throw new SessionError('Koneksi lewat jump host belum didukung di versi ini')
+    const jumpHost = db.select().from(hosts).where(eq(hosts.id, host.jumpHostId)).get()
+    if (!jumpHost) throw new SessionError('Jump host tidak ditemukan')
+    if (jumpHost.jumpHostId) throw new SessionError('Jump host bertingkat belum didukung')
+    try {
+      // Password sekali pakai hanya untuk host tujuan; jump host memakai kredensial tersimpan.
+      jump = resolveTarget(db, secrets, jumpHost.id)
+    } catch (e) {
+      const msg = e instanceof SessionError ? e.message : 'gagal disiapkan'
+      throw new SessionError(`Jump host "${jumpHost.label}": ${msg}`)
+    }
   }
 
   const base = {
     hostId: host.id,
+    label: host.label,
+    jump,
     hostname: host.hostname.replace(/^\[(.*)\]$/, '$1'),
     port: host.port,
     username: host.username

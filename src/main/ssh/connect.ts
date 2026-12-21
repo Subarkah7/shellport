@@ -1,4 +1,4 @@
-import { Client, type ConnectConfig } from 'ssh2'
+import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
 import { describeError } from './errors'
 import { SessionError, type ConnectTarget } from './target'
 
@@ -33,11 +33,56 @@ export function answerKeyboardInteractive(client: Client, target: ConnectTarget)
   })
 }
 
-/** Buka koneksi SSH dan tunggu sampai siap. Melempar SessionError (pesan aman untuk UI). */
-export function connectClient(
+/**
+ * Buka koneksi SSH dan tunggu sampai siap (lewat jump host bila ada).
+ * Host key KEDUA host diverifikasi lewat `verifyHostKey`. Melempar SessionError (pesan aman untuk UI).
+ */
+export async function connectClient(
   target: ConnectTarget,
   verifyHostKey: HostKeyCheck,
   overrides: Partial<ConnectConfig> = {}
+): Promise<Client> {
+  if (!target.jump) return connectDirect(target, verifyHostKey, overrides)
+
+  const jumpLabel = `Jump host "${target.jump.label}"`
+  let jumpClient: Client
+  try {
+    jumpClient = await connectDirect(target.jump, verifyHostKey, overrides)
+  } catch (e) {
+    throw new SessionError(`${jumpLabel}: ${e instanceof Error ? e.message : 'gagal'}`)
+  }
+
+  let sock: ClientChannel
+  try {
+    sock = await new Promise<ClientChannel>((resolve, reject) =>
+      jumpClient.forwardOut('127.0.0.1', 0, target.hostname, target.port, (err, stream) =>
+        err ? reject(err) : resolve(stream)
+      )
+    )
+  } catch {
+    jumpClient.end()
+    throw new SessionError(
+      `${jumpLabel} tidak bisa membuka koneksi ke ${target.hostname}:${target.port}`
+    )
+  }
+
+  try {
+    const client = await connectDirect(target, verifyHostKey, { ...overrides, sock })
+    // Siklus hidup terikat: salah satu putus → keduanya ditutup.
+    client.once('close', () => jumpClient.end())
+    jumpClient.once('close', () => client.end())
+    jumpClient.on('error', () => client.end())
+    return client
+  } catch (e) {
+    jumpClient.end()
+    throw e
+  }
+}
+
+function connectDirect(
+  target: ConnectTarget,
+  verifyHostKey: HostKeyCheck,
+  overrides: Partial<ConnectConfig>
 ): Promise<Client> {
   return new Promise((resolve, reject) => {
     const client = new Client()

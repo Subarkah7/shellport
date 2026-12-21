@@ -1,5 +1,5 @@
-import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
-import { answerKeyboardInteractive, buildConnectConfig } from './connect'
+import type { Client, ClientChannel, ConnectConfig } from 'ssh2'
+import { connectClient } from './connect'
 import { describeError } from './errors'
 
 export { describeError }
@@ -40,7 +40,7 @@ export interface OpenOptions {
 
 interface Session {
   id: string
-  client: Client
+  client: Client | null
   stream: ClientChannel | null
   /** Ukuran terakhir yang diminta; dipakai saat shell dibuka (resize bisa datang saat connecting). */
   size: { cols: number; rows: number }
@@ -76,10 +76,9 @@ export class SessionManager {
   open(opts: OpenOptions): void {
     if (this.sessions.has(opts.sessionId)) throw new Error('Session already exists')
 
-    const client = new Client()
     const session: Session = {
       id: opts.sessionId,
-      client,
+      client: null,
       stream: null,
       size: { cols: opts.cols, rows: opts.rows },
       pending: [],
@@ -101,41 +100,24 @@ export class SessionManager {
       return
     }
 
-    answerKeyboardInteractive(client, target)
+    connectClient(
+      target,
+      (host, port, key) => this.deps.verifyHostKey(session.id, host, port, key),
+      this.deps.connectOverrides
+    ).then(
+      (client) => this.attachShell(session, client, target),
+      (e: unknown) => this.fail(session, e instanceof SessionError ? e.message : describeError(e))
+    )
+  }
 
-    client.on('ready', () => {
-      this.deps.onConnected?.(target.hostId)
-      client.shell({ term: 'xterm-256color', ...session.size }, (err, stream) => {
-        if (err) {
-          this.fail(session, 'Server menolak membuka shell')
-          return
-        }
-        if (session.ended) {
-          stream.close()
-          return
-        }
-        session.stream = stream
-        session.wasConnected = true
-        this.emitStatus(session, { status: 'connected' })
-        // Ukuran bisa berubah selama shell dibuka.
-        stream.setWindow(session.size.rows, session.size.cols, 0, 0)
-        const onData = (chunk: Buffer): void => this.queue(session, chunk)
-        stream.on('data', onData)
-        stream.stderr.on('data', onData)
-        stream.on('exit', () => {
-          session.exited = true
-        })
-        stream.on('close', () => {
-          this.flush(session)
-          this.end(
-            session,
-            session.exited
-              ? { status: 'disconnected', message: 'Sesi berakhir', reconnectable: false }
-              : { status: 'disconnected', message: 'Koneksi terputus', reconnectable: true }
-          )
-        })
-      })
-    })
+  private attachShell(session: Session, client: Client, target: ConnectTarget): void {
+    if (session.ended) {
+      // Tab ditutup saat masih menghubungkan.
+      client.end()
+      return
+    }
+    session.client = client
+    this.deps.onConnected?.(target.hostId)
 
     client.on('error', (err) => {
       // Error setelah sempat tersambung = koneksi hilang → boleh reconnect.
@@ -145,7 +127,6 @@ export class SessionManager {
         reconnectable: session.wasConnected
       })
     })
-
     client.on('close', () => {
       this.flush(session)
       this.end(session, {
@@ -155,18 +136,36 @@ export class SessionManager {
       })
     })
 
-    const config = buildConnectConfig(
-      target,
-      (host, port, key) => this.deps.verifyHostKey(session.id, host, port, key),
-      this.deps.connectOverrides
-    )
-
-    try {
-      client.connect(config)
-    } catch (e) {
-      // ssh2 melempar sinkron untuk private key yang tidak bisa dibaca.
-      this.fail(session, describeError(e))
-    }
+    client.shell({ term: 'xterm-256color', ...session.size }, (err, stream) => {
+      if (err) {
+        this.fail(session, 'Server menolak membuka shell')
+        return
+      }
+      if (session.ended) {
+        stream.close()
+        return
+      }
+      session.stream = stream
+      session.wasConnected = true
+      this.emitStatus(session, { status: 'connected' })
+      // Ukuran bisa berubah selama shell dibuka.
+      stream.setWindow(session.size.rows, session.size.cols, 0, 0)
+      const onData = (chunk: Buffer): void => this.queue(session, chunk)
+      stream.on('data', onData)
+      stream.stderr.on('data', onData)
+      stream.on('exit', () => {
+        session.exited = true
+      })
+      stream.on('close', () => {
+        this.flush(session)
+        this.end(
+          session,
+          session.exited
+            ? { status: 'disconnected', message: 'Sesi berakhir', reconnectable: false }
+            : { status: 'disconnected', message: 'Koneksi terputus', reconnectable: true }
+        )
+      })
+    })
   }
 
   write(sessionId: string, data: string): void {
@@ -246,8 +245,7 @@ export class SessionManager {
     } catch {
       /* sudah tertutup */
     }
-    s.client.removeAllListeners('ready')
-    s.client.end()
+    s.client?.end()
     this.sessions.delete(s.id)
   }
 }

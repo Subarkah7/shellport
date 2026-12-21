@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { Columns2, FolderSync, Home, X } from 'lucide-react'
+import { Columns2, FolderSync, Home, SquareCode, X } from 'lucide-react'
 import type { SessionStatusKind } from '@shared/session'
 import { leaves } from '@renderer/lib/panes'
 import { cn } from '@renderer/lib/utils'
 import { useSessionsStore } from '@renderer/stores/sessions'
 import { useSftpStore } from '@renderer/stores/sftp'
+import { useSnippetsStore } from '@renderer/stores/snippets'
 import { closeWorkspaceTab } from '@renderer/features/sftp/actions'
 
 const STATUS_DOT: Record<SessionStatusKind, string> = {
@@ -17,6 +18,8 @@ const STATUS_DOT: Record<SessionStatusKind, string> = {
 export function TabBar({ homeLabel }: { homeLabel: string }): React.JSX.Element {
   const { tabs, sessions, active, setActive } = useSessionsStore()
   const sftpConns = useSftpStore((s) => s.conns)
+  const { panelOpen, togglePanel } = useSnippetsStore()
+  const activeIsTerminal = tabs.some((t) => t.id === active && t.kind === 'terminal')
   const barRef = useRef<HTMLDivElement>(null)
 
   // Pastikan tab aktif terlihat saat tab sudah banyak.
@@ -116,6 +119,21 @@ export function TabBar({ homeLabel }: { homeLabel: string }): React.JSX.Element 
           </div>
         )
       })}
+      {activeIsTerminal && (
+        <button
+          aria-label="Panel snippet"
+          aria-pressed={panelOpen}
+          title="Panel snippet"
+          onClick={togglePanel}
+          className={cn(
+            'sticky right-0 ml-auto flex shrink-0 items-center gap-1.5 border-l bg-background px-3 text-xs text-muted-foreground hover:bg-accent',
+            panelOpen && 'text-foreground'
+          )}
+        >
+          <SquareCode className="size-4" />
+          Snippets
+        </button>
+      )}
     </div>
   )
 }

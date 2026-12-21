@@ -71,3 +71,12 @@
   apa pun lewat `closeWorkspaceTab`.
 - Uji 1 GB (`tests/integration/sftp.test.ts`) menulis ~1 GB ke container uji; Docker Desktop
   tidak langsung mengembalikan ruang disk ke macOS.
+- Koneksi SSH apa pun (terminal, SFTP, tunnel) dibuat lewat `connectClient` di
+  `src/main/ssh/connect.ts` — di situlah jump host (forwardOut) ditangani dan host key KEDUA host
+  diverifikasi. Jump host memakai kredensial tersimpan; password sekali pakai hanya untuk host tujuan.
+- Port forwarding: `src/main/forward/` (ForwardManager + SOCKS5 minimal). Satu koneksi SSH per tunnel;
+  semua tunnel dihentikan saat vault terkunci. Bind non-loopback wajib konfirmasi di UI.
+- Snippet dijalankan sebagai paste (bracketed) + Enter ke pane fokus (`features/snippets/run.ts`).
+- Server uji: `ssh` (127.0.0.1:2222, juga jump host) dan `ssh-target` (hanya terjangkau dari `ssh`).
+  Integration test yang memanggil server sambil menjalankan tunnel di proses yang sama wajib
+  memakai `execFile` async (execFileSync memblokir event loop → deadlock).
