@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import { createConnection } from 'node:net'
@@ -18,6 +20,22 @@ export const TEST_SSH = {
   username: 'shellport',
   password: 'shellport-test',
   privateKey: readFileSync(resolve(__dirname, '../fixtures/ssh/test_ed25519'), 'utf8')
+}
+
+let cliKey: string | null = null
+
+/**
+ * Path key fixture untuk klien `ssh` CLI. Git tidak menyimpan permission file (hasil checkout
+ * biasanya 0644) dan `ssh` menolak private key yang bisa dibaca orang lain — jadi salin ke
+ * folder sementara dengan mode 0600.
+ */
+export function sshCliKeyPath(): string {
+  if (cliKey && existsSync(cliKey)) return cliKey
+  const dir = mkdtempSync(join(tmpdir(), 'shellport-key-'))
+  cliKey = join(dir, 'test_ed25519')
+  copyFileSync(resolve(__dirname, '../fixtures/ssh/test_ed25519'), cliKey)
+  chmodSync(cliKey, 0o600)
+  return cliKey
 }
 
 export function serverReachable(): Promise<boolean> {

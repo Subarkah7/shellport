@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { KeysRepo } from '../../src/main/keys/keys-repo'
-import { serverReachable, sshEnv, TEST_SSH } from '../helpers/ssh'
+import { TEST_SSH, serverReachable, sshCliKeyPath, sshEnv } from '../helpers/ssh'
 
 const fixture = (name: string): string =>
   readFileSync(resolve(__dirname, '../fixtures/ssh', name), 'utf8')
@@ -15,7 +15,7 @@ function remote(cmd: string): string {
     'ssh',
     [
       '-i',
-      resolve(__dirname, '../fixtures/ssh/test_ed25519'),
+      sshCliKeyPath(),
       '-o',
       'StrictHostKeyChecking=no',
       '-o',

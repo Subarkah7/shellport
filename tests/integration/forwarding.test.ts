@@ -8,13 +8,12 @@ import {
   type Server,
   type Socket
 } from 'node:net'
-import { resolve } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { ForwardManager, type ForwardSpec } from '../../src/main/forward/forward-manager'
 import { HostKeyVerifier } from '../../src/main/ssh/hostkey'
 import { SessionError, resolveTarget } from '../../src/main/ssh/target'
 import type { ForwardStatus } from '../../src/shared/forwards'
-import { serverReachable, sshEnv, TEST_SSH } from '../helpers/ssh'
+import { TEST_SSH, serverReachable, sshCliKeyPath, sshEnv } from '../helpers/ssh'
 
 let env: Awaited<ReturnType<typeof sshEnv>>
 let fm: ForwardManager
@@ -29,7 +28,7 @@ async function remote(cmd: string): Promise<string> {
     'ssh',
     [
       '-i',
-      resolve(__dirname, '../fixtures/ssh/test_ed25519'),
+      sshCliKeyPath(),
       '-o',
       'StrictHostKeyChecking=no',
       '-o',
