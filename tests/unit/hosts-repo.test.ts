@@ -76,9 +76,6 @@ describe('HostsRepo', () => {
       })
       .run()
     expect(repo.upsertHost(input({ authType: 'key', keyId })).keyId).toBe(keyId)
-    expect(repo.listKeySummaries()).toEqual([
-      { id: keyId, label: 'k', type: 'ed25519', fingerprint: 'fp' }
-    ])
   })
 
   it('limits jump hosts to one level', () => {

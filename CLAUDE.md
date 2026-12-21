@@ -47,3 +47,7 @@
   (server di 127.0.0.1:2222, user `shellport`/`shellport-test`, key `tests/fixtures/ssh/test_ed25519`).
   `npm test` tidak butuh Docker.
 - Vault terkunci → semua sesi SSH ditutup (lihat `src/main/index.ts`).
+- Keychain: parsing/generate key di `src/main/keys/parse.ts` (ssh2 + konversi PKCS#8).
+  File key dipilih lewat dialog di main dan dirujuk dengan token — isi file tidak lewat renderer.
+  Env `SHELLPORT_TEST_KEY_FILE=<path>` menggantikan dialog native untuk test E2E.
+- Test yang menambah key ke server uji wajib membersihkan `~/.ssh/authorized_keys` (pakai marker + finally).

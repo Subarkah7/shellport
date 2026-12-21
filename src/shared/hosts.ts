@@ -94,13 +94,7 @@ export const GroupCreateSchema = z.object({
 })
 export const GroupRenameSchema = z.object({ id, name: z.string().trim().min(1).max(60) })
 
-/** Metadata key untuk dropdown host (tanpa private key/passphrase). */
-export interface KeySummary {
-  id: string
-  label: string
-  type: string
-  fingerprint: string
-}
+export type { KeySummary } from './keys'
 
 /**
  * Pencarian host berdasarkan label, hostname, username, dan tag.

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { asc, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import type { GroupSummary, HostInputSchema, HostSummary, KeySummary } from '../../shared/hosts'
+import type { GroupSummary, HostInputSchema, HostSummary } from '../../shared/hosts'
 import type { Db } from './client'
 import { groups, hosts, sshKeys } from './schema'
 
@@ -180,21 +180,6 @@ export class HostsRepo {
   /** Host di dalam grup otomatis pindah ke Ungrouped (FK ON DELETE SET NULL). */
   deleteGroup(id: string): void {
     this.db.delete(groups).where(eq(groups.id, id)).run()
-  }
-
-  // ── Keys (metadata saja) ─────────────────────────────────────────────────
-
-  listKeySummaries(): KeySummary[] {
-    return this.db
-      .select({
-        id: sshKeys.id,
-        label: sshKeys.label,
-        type: sshKeys.type,
-        fingerprint: sshKeys.fingerprint
-      })
-      .from(sshKeys)
-      .orderBy(asc(sshKeys.label))
-      .all()
   }
 
   // ── Validasi referensi ───────────────────────────────────────────────────

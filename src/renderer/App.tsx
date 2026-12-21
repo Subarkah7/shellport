@@ -7,6 +7,7 @@ import { cn } from '@renderer/lib/utils'
 import { useUiStore, type Section } from '@renderer/stores/ui'
 import { VaultGate } from '@renderer/features/vault/VaultGate'
 import { HostsView } from '@renderer/features/hosts/HostsView'
+import { KeychainView } from '@renderer/features/keys/KeychainView'
 import { HostKeyDialog } from '@renderer/features/terminal/HostKeyDialog'
 import { TabBar } from '@renderer/features/terminal/TabBar'
 import { TerminalView } from '@renderer/features/terminal/TerminalView'
@@ -91,6 +92,8 @@ function Workspace(): React.JSX.Element {
         <section className={cn('min-h-0 flex-1', active !== 'home' && 'hidden')}>
           {section === 'hosts' ? (
             <HostsView />
+          ) : section === 'keychain' ? (
+            <KeychainView />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               Belum ada isi — dibangun di milestone berikutnya.

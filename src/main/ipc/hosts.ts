@@ -59,6 +59,4 @@ export function registerHostsIpc(repo: HostsRepo, vault: Vault): void {
     opts
   )
   handle(IpcChannels.groupsDelete, IdSchema, ({ id }) => repo.deleteGroup(id), opts)
-
-  handle(IpcChannels.keysList, z.undefined(), () => repo.listKeySummaries(), opts)
 }

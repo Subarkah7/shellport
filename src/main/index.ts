@@ -7,7 +7,9 @@ import { openDatabase, type DbHandle } from './db/client'
 import { HostsRepo } from './db/hosts-repo'
 import { getSetting, SettingKeys } from './db/settings'
 import { registerIpc } from './ipc'
+import { clearPickedKeyFiles } from './ipc/keys'
 import { SessionBridge } from './ipc/session'
+import { KeysRepo } from './keys/keys-repo'
 import { HostKeyVerifier, KnownHostsRepo } from './ssh/hostkey'
 import { SessionManager } from './ssh/session-manager'
 import { resolveTarget } from './ssh/target'
@@ -102,11 +104,14 @@ void app.whenReady().then(() => {
   )
   // Vault terkunci → semua sesi SSH ditutup (kredensial tidak boleh dipakai lagi).
   vault.onChange((status) => {
-    if (status !== 'unlocked') sessions.closeAll()
+    if (status !== 'unlocked') {
+      sessions.closeAll()
+      clearPickedKeyFiles()
+    }
   })
 
   buildAppMenu({ lockNow: () => vault.lock() })
-  registerIpc({ vault, hostsRepo, sessions })
+  registerIpc({ vault, hostsRepo, keysRepo: new KeysRepo(db, vault), sessions })
   createWindow()
 
   app.on('activate', () => {

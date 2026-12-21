@@ -45,7 +45,13 @@ const api: ShellportApi = {
     delete: (id) => ipcRenderer.invoke(IpcChannels.groupsDelete, { id })
   },
   keys: {
-    list: () => ipcRenderer.invoke(IpcChannels.keysList)
+    list: () => ipcRenderer.invoke(IpcChannels.keysList),
+    pickFile: () => ipcRenderer.invoke(IpcChannels.keysPickFile),
+    import: (input) => ipcRenderer.invoke(IpcChannels.keysImport, input),
+    generate: (input) => ipcRenderer.invoke(IpcChannels.keysGenerate, input),
+    rename: (id, label) => ipcRenderer.invoke(IpcChannels.keysRename, { id, label }),
+    usage: (id) => ipcRenderer.invoke(IpcChannels.keysUsage, { id }),
+    delete: (id) => ipcRenderer.invoke(IpcChannels.keysDelete, { id })
   },
   session: {
     open: (input) => ipcRenderer.invoke(IpcChannels.sessionOpen, input),

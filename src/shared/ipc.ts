@@ -1,5 +1,13 @@
 import { z } from 'zod'
-import type { GroupSummary, HostInput, HostSummary, KeySummary } from './hosts'
+import type { GroupSummary, HostInput, HostSummary } from './hosts'
+import type {
+  GenerateKeyInput,
+  ImportKeyInput,
+  KeyImportResult,
+  KeySummary,
+  KeyUsage,
+  PickKeyFileResult
+} from './keys'
 import type { HostKeyPrompt, OpenSessionInput, SessionStatus } from './session'
 import type { SetupVaultInput, UnlockResult, UnlockVaultInput, VaultStatus } from './vault'
 
@@ -53,6 +61,13 @@ export interface ShellportApi {
   }
   keys: {
     list: () => Promise<KeySummary[]>
+    /** Dialog pilih file di main; isi file tidak dikirim ke renderer. */
+    pickFile: () => Promise<PickKeyFileResult>
+    import: (input: ImportKeyInput) => Promise<KeyImportResult>
+    generate: (input: GenerateKeyInput) => Promise<KeySummary>
+    rename: (id: string, label: string) => Promise<void>
+    usage: (id: string) => Promise<KeyUsage[]>
+    delete: (id: string) => Promise<void>
   }
   session: {
     /** Berlangganan `onData`/`onStatus` dulu, baru panggil `open`. */
