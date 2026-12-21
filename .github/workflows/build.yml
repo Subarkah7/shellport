@@ -18,8 +18,8 @@ jobs:
       # Electron di runner Linux tanpa user namespace sandbox.
       ELECTRON_DISABLE_SANDBOX: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -57,7 +57,7 @@ jobs:
       matrix:
         include:
           - name: macOS arm64
-            os: macos-14
+            os: macos-15
             args: --mac --arm64
           # argon2 tidak punya prebuild darwin-x64: dikompilasi dari source di runner Intel.
           # Label runner Intel bisa berubah — cek dokumentasi GitHub-hosted runners.
@@ -73,8 +73,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
