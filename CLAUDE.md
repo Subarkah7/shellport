@@ -90,3 +90,7 @@
   `import-service.ts` (preview → token → commit). Isi private key hanya dibaca main saat commit.
   Env `SHELLPORT_SSH_CONFIG` / `SHELLPORT_TEST_IMPORT_FILE` untuk test. Key fixture yang dipakai
   `ssh` CLI: pakai `sshCliKeyPath()` (git checkout = mode 0644, ssh menolaknya).
+- Export/import vault: `src/main/vault/transfer.ts` (format di `docs/vault-export-format.md`).
+  Id entitas WAJIB dipertahankan lintas perangkat (pondasi sync). Tabel/kolom baru yang berisi data
+  pengguna harus ikut ditambahkan ke payload + aturan merge + test `vault-transfer.test.ts`.
+  Env `SHELLPORT_TEST_EXPORT_FILE` / `SHELLPORT_TEST_VAULT_FILE` mengganti dialog file untuk test.

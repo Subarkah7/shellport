@@ -16,6 +16,7 @@ import {
 import { cn } from '@renderer/lib/utils'
 import { useSettingsStore } from '@renderer/stores/settings'
 import { FONT_PRESETS, TERMINAL_THEME_PRESETS } from '@renderer/features/terminal/themes'
+import { BackupSection } from './BackupSection'
 
 const CURSOR_LABEL: Record<(typeof CURSOR_STYLES)[number], string> = {
   block: 'Blok ▇',
@@ -213,6 +214,10 @@ export function SettingsView(): React.JSX.Element {
             Vault juga terkunci saat laptop sleep atau layar dikunci. Mengunci vault menutup semua
             sesi SSH.
           </p>
+        </Section>
+
+        <Section title="Backup & pindah perangkat">
+          <BackupSection />
         </Section>
 
         <Section title="Keyboard shortcut">

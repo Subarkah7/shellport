@@ -16,6 +16,7 @@ import type { SessionBridge } from './session'
 import type { SftpBridge } from './sftp'
 import { registerSettingsIpc } from './settings'
 import { registerVaultIpc } from './vault'
+import { registerVaultTransferIpc } from './vault-transfer'
 
 export interface IpcDeps {
   db: Db
@@ -34,6 +35,7 @@ export interface IpcDeps {
 export function registerIpc(deps: IpcDeps): void {
   registerAppIpc()
   registerVaultIpc(deps.vault)
+  registerVaultTransferIpc(deps.db, deps.vault)
   registerHostsIpc(deps.hostsRepo, deps.vault)
   registerKeysIpc(deps.keysRepo, deps.vault)
   deps.sessions.register(deps.vault)

@@ -14,6 +14,12 @@ import type { HostKeyPrompt, OpenSessionInput, SessionStatus } from './session'
 import type { AppSettings, UiCommand, UpdateSettingsInput } from './settings'
 import type { FileEntry, FsResult, SftpStatus, TransferInfo } from './sftp'
 import type { SnippetInput, SnippetSummary } from './snippets'
+import type {
+  ExportVaultInput,
+  VaultExportResult,
+  VaultImportPick,
+  VaultImportPreview
+} from './vault-transfer'
 import type { SetupVaultInput, UnlockResult, UnlockVaultInput, VaultStatus } from './vault'
 
 /**
@@ -50,6 +56,15 @@ export interface ShellportApi {
     lock: () => Promise<void>
     /** Berlangganan perubahan status (mis. auto-lock). Mengembalikan fungsi unsubscribe. */
     onChanged: (listener: (status: VaultStatus) => void) => () => void
+    /** Export seluruh vault ke file terenkripsi (dialog simpan di main). */
+    exportToFile: (input: ExportVaultInput) => Promise<VaultExportResult>
+    /** Pilih file export (dialog di main). Isi file tidak dikirim ke renderer. */
+    pickImportFile: () => Promise<VaultImportPick>
+    readImport: (fileToken: string, password: string) => Promise<Result<VaultImportPreview>>
+    applyImport: (
+      token: string,
+      applySettings: boolean
+    ) => Promise<Result<VaultImportPreview['counts']>>
   }
   hosts: {
     list: () => Promise<HostSummary[]>

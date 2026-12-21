@@ -9,6 +9,7 @@ import { getSetting, SettingKeys } from './db/settings'
 import { registerIpc } from './ipc'
 import { initLog, logError, logInfo } from './log'
 import { clearPickedKeyFiles } from './ipc/keys'
+import { clearVaultTransfer } from './ipc/vault-transfer'
 import { SessionBridge } from './ipc/session'
 import { SftpBridge } from './ipc/sftp'
 import { SftpManager } from './sftp/sftp-manager'
@@ -142,6 +143,7 @@ void app.whenReady().then(() => {
       forwards.stopAll()
       clearPickedKeyFiles()
       importer.clear()
+      clearVaultTransfer()
     }
   })
 

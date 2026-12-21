@@ -38,7 +38,13 @@ const api: ShellportApi = {
     setup: (input) => ipcRenderer.invoke(IpcChannels.vaultSetup, input),
     unlock: (input) => ipcRenderer.invoke(IpcChannels.vaultUnlock, input),
     lock: () => ipcRenderer.invoke(IpcChannels.vaultLock),
-    onChanged: (listener) => subscribe<VaultStatus>(IpcEvents.vaultChanged, listener)
+    onChanged: (listener) => subscribe<VaultStatus>(IpcEvents.vaultChanged, listener),
+    exportToFile: (input) => ipcRenderer.invoke(IpcChannels.vaultExport, input),
+    pickImportFile: () => ipcRenderer.invoke(IpcChannels.vaultImportPick),
+    readImport: (fileToken, password) =>
+      ipcRenderer.invoke(IpcChannels.vaultImportRead, { fileToken, password }),
+    applyImport: (token, applySettings) =>
+      ipcRenderer.invoke(IpcChannels.vaultImportApply, { token, applySettings })
   },
   hosts: {
     list: () => ipcRenderer.invoke(IpcChannels.hostsList),

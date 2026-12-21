@@ -8,6 +8,8 @@ terenkripsi dengan master password. Rencana lengkap: [docs/PLAN.md](docs/PLAN.md
 
 - **Vault** — master password (Argon2id) + enkripsi per-field AES-256-GCM; auto-lock saat idle,
   sleep, atau layar terkunci. Mengunci vault menutup semua sesi, SFTP, dan tunnel.
+- **Backup & pindah perangkat** — export seluruh vault ke file `.shellport` terenkripsi dan import di
+  perangkat lain (merge tanpa duplikat). Format: [docs/vault-export-format.md](docs/vault-export-format.md).
 - **Hosts** — grup, tag, warna, pencarian, duplikasi, drag antar grup, jump host (1 level).
 - **Import** — dari `~/.ssh/config` (Include, `Host *`, IdentityFile → Keychain, ProxyJump → jump host,
   Local/Remote/DynamicForward → preset tunnel) atau CSV (`label,hostname,port,username,group,tags`),
@@ -73,7 +75,7 @@ build bila modul native (`better-sqlite3`, `argon2`) untuk OS/arsitektur target 
 
 ## Batasan yang diketahui (MVP)
 
-- Belum ada sync/cloud, auto-update, atau code signing.
+- Belum ada sync otomatis (baru export/import manual), auto-update, atau code signing.
 - Import `ssh_config`: blok `Match`, `ProxyCommand`, dan ProxyJump bertingkat dilewati (dengan peringatan).
 - Jump host maksimal 1 level dan harus menyimpan kredensialnya sendiri.
 - Koneksi SFTP yang putus perlu dibuka ulang (belum auto-reconnect).
