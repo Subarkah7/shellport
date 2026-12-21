@@ -29,6 +29,7 @@ export class SessionBridge {
     { ownerId: number; resolve: (accept: boolean) => void; timer: ReturnType<typeof setTimeout> }
   >()
   private manager: SessionManager | null = null
+  private readonly trackedContents = new Set<number>()
 
   attach(manager: SessionManager): void {
     this.manager = manager
@@ -75,9 +76,12 @@ export class SessionBridge {
       (input, event) => {
         const manager = this.requireManager()
         const wc = event.sender
+        // Reconnect memakai id yang sama: pastikan sisa sesi lama sudah bersih.
+        if (manager.has(input.sessionId)) manager.close(input.sessionId)
+        this.removeWriteListener(input.sessionId)
         this.owners.set(input.sessionId, wc.id)
         this.addWriteListener(input.sessionId, wc.id)
-        wc.once('destroyed', () => this.closeOwnedBy(wc.id))
+        this.track(wc)
         manager.open(input)
       },
       opts
@@ -121,6 +125,20 @@ export class SessionBridge {
   }
 
   // ── internal ───────────────────────────────────────────────────────────────
+
+  /** Tutup sesi milik jendela yang ditutup atau di-reload (renderer baru tidak mengenalnya). */
+  private track(wc: WebContents): void {
+    if (this.trackedContents.has(wc.id)) return
+    this.trackedContents.add(wc.id)
+    const id = wc.id
+    wc.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) this.closeOwnedBy(id)
+    })
+    wc.once('destroyed', () => {
+      this.closeOwnedBy(id)
+      this.trackedContents.delete(id)
+    })
+  }
 
   private closeOwnedBy(ownerId: number): void {
     for (const [id, owner] of this.owners) if (owner === ownerId) this.close(id)

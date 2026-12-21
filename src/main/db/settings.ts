@@ -15,5 +15,6 @@ export function setSetting(db: Db, key: string, value: unknown): void {
 }
 
 export const SettingKeys = {
-  autoLockMinutes: 'vault.autoLockMinutes'
+  autoLockMinutes: 'vault.autoLockMinutes',
+  terminal: 'terminal'
 } as const

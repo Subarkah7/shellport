@@ -9,6 +9,7 @@ import type {
   PickKeyFileResult
 } from './keys'
 import type { HostKeyPrompt, OpenSessionInput, SessionStatus } from './session'
+import type { AppSettings, UiCommand, UpdateSettingsInput } from './settings'
 import type { SetupVaultInput, UnlockResult, UnlockVaultInput, VaultStatus } from './vault'
 
 /**
@@ -81,5 +82,12 @@ export interface ShellportApi {
   hostkey: {
     onVerify: (listener: (prompt: HostKeyPrompt) => void) => () => void
     respond: (requestId: string, accept: boolean) => Promise<void>
+  }
+  settings: {
+    get: () => Promise<AppSettings>
+    update: (patch: UpdateSettingsInput) => Promise<AppSettings>
+  }
+  ui: {
+    onCommand: (listener: (command: UiCommand) => void) => () => void
   }
 }

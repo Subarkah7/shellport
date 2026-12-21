@@ -7,6 +7,11 @@ export interface SessionStatus {
   status: SessionStatusKind
   /** Pesan yang aman ditampilkan (tanpa rahasia) saat status 'error' / 'disconnected'. */
   message?: string
+  /**
+   * true jika koneksi yang sudah tersambung putus tak terduga (jaringan, server restart) —
+   * layak di-reconnect otomatis. false untuk `exit`, gagal auth, host key ditolak, dll.
+   */
+  reconnectable?: boolean
 }
 
 const id = z.string().uuid()

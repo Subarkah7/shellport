@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Home, X } from 'lucide-react'
+import { Columns2, Home, X } from 'lucide-react'
 import type { SessionStatusKind } from '@shared/session'
+import { leaves } from '@renderer/lib/panes'
 import { cn } from '@renderer/lib/utils'
 import { useSessionsStore } from '@renderer/stores/sessions'
 
@@ -11,15 +12,8 @@ const STATUS_DOT: Record<SessionStatusKind, string> = {
   error: 'bg-red-500'
 }
 
-const STATUS_LABEL: Record<SessionStatusKind, string> = {
-  connecting: 'connecting',
-  connected: 'connected',
-  disconnected: 'disconnected',
-  error: 'error'
-}
-
 export function TabBar({ homeLabel }: { homeLabel: string }): React.JSX.Element {
-  const { tabs, active, setActive, closeSession } = useSessionsStore()
+  const { tabs, sessions, active, setActive, closeTab } = useSessionsStore()
   const barRef = useRef<HTMLDivElement>(null)
 
   // Pastikan tab aktif terlihat saat tab sudah banyak.
@@ -47,41 +41,56 @@ export function TabBar({ homeLabel }: { homeLabel: string }): React.JSX.Element 
         <Home className="size-4" />
         {homeLabel}
       </button>
-      {tabs.map((t) => (
-        <div
-          key={t.id}
-          role="tab"
-          aria-selected={active === t.id}
-          data-tab-id={t.id}
-          data-status={t.status}
-          title={`${t.title} — ${STATUS_LABEL[t.status]}${t.message ? `: ${t.message}` : ''}`}
-          onClick={() => setActive(t.id)}
-          onAuxClick={(e) => e.button === 1 && closeSession(t.id)}
-          className={cn(
-            'group flex max-w-52 min-w-32 shrink-0 cursor-default items-center gap-2 border-r pr-1 pl-3 text-sm text-muted-foreground hover:bg-accent',
-            active === t.id && 'bg-accent text-accent-foreground'
-          )}
-        >
-          <span
-            aria-label={STATUS_LABEL[t.status]}
-            className={cn('size-2 shrink-0 rounded-full', STATUS_DOT[t.status])}
-          />
-          {t.color && (
-            <span className="h-3 w-0.5 shrink-0 rounded" style={{ backgroundColor: t.color }} />
-          )}
-          <span className="min-w-0 flex-1 truncate">{t.title}</span>
-          <button
-            aria-label={`Tutup ${t.title}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              closeSession(t.id)
-            }}
-            className="rounded p-0.5 opacity-60 hover:bg-background hover:opacity-100"
+      {tabs.map((t) => {
+        const s = sessions[t.focused]
+        if (!s) return null
+        const paneCount = leaves(t.root).length
+        return (
+          <div
+            key={t.id}
+            role="tab"
+            aria-selected={active === t.id}
+            data-tab-id={t.id}
+            data-status={s.status}
+            data-panes={paneCount}
+            title={`${s.title} — ${s.status}${s.message ? `: ${s.message}` : ''}`}
+            onClick={() => setActive(t.id)}
+            onAuxClick={(e) => e.button === 1 && closeTab(t.id)}
+            className={cn(
+              'group flex max-w-56 min-w-32 shrink-0 cursor-default items-center gap-2 border-r pr-1 pl-3 text-sm text-muted-foreground hover:bg-accent',
+              active === t.id && 'bg-accent text-accent-foreground'
+            )}
           >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      ))}
+            <span
+              aria-label={s.status}
+              className={cn('size-2 shrink-0 rounded-full', STATUS_DOT[s.status])}
+            />
+            {s.color && (
+              <span className="h-3 w-0.5 shrink-0 rounded" style={{ backgroundColor: s.color }} />
+            )}
+            <span className="min-w-0 flex-1 truncate">{s.title}</span>
+            {paneCount > 1 && (
+              <span
+                className="flex items-center gap-0.5 text-[10px] opacity-70"
+                title={`${paneCount} pane`}
+              >
+                <Columns2 className="size-3" />
+                {paneCount}
+              </span>
+            )}
+            <button
+              aria-label={`Tutup ${s.title}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                closeTab(t.id)
+              }}
+              className="rounded p-0.5 opacity-60 hover:bg-background hover:opacity-100"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        )
+      })}
     </div>
   )
 }

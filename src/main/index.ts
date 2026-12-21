@@ -110,8 +110,8 @@ void app.whenReady().then(() => {
     }
   })
 
-  buildAppMenu({ lockNow: () => vault.lock() })
-  registerIpc({ vault, hostsRepo, keysRepo: new KeysRepo(db, vault), sessions })
+  buildAppMenu({ lockNow: () => vault.lock() }, { dev: is.dev })
+  registerIpc({ db, vault, hostsRepo, keysRepo: new KeysRepo(db, vault), sessions })
   createWindow()
 
   app.on('activate', () => {

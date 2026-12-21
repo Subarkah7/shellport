@@ -51,3 +51,15 @@
   File key dipilih lewat dialog di main dan dirujuk dengan token — isi file tidak lewat renderer.
   Env `SHELLPORT_TEST_KEY_FILE=<path>` menggantikan dialog native untuk test E2E.
 - Test yang menambah key ke server uji wajib membersihkan `~/.ssh/authorized_keys` (pakai marker + finally).
+- Terminal: instance xterm hidup di `src/renderer/features/terminal/registry.ts` (di luar React).
+  Komponen pane hanya memindahkan elemen terminal (`attachTerminal`) — jangan membuat/dispose
+  xterm di dalam komponen, karena split/re-render akan menghapus scrollback.
+- Tab = pohon pane (`src/renderer/lib/panes.ts`, fungsi murni); daun = sessionId.
+- Shortcut lewat menu aplikasi (`src/main/menu.ts`) → event `ui:command` → `runUiCommand`.
+  Di Windows/Linux pakai Ctrl+Shift (Ctrl+W/D/F dipakai shell).
+- Reconnect memakai sessionId yang sama (scrollback tersambung); auto-reconnect hanya jika
+  status `reconnectable` (koneksi putus setelah tersambung, bukan `exit`/gagal auth).
+- Elemen UI di atas terminal yang menangani Escape wajib `preventDefault()` agar ESC tidak bocor ke shell.
+- Server uji mematikan `PerSourcePenalties` (OpenSSH ≥ 9.8) karena test reconnect sengaja
+  mematikan proses sesi; server sungguhan bisa menolak koneksi sementara setelah crash.
+- Test E2E (CDP): aktifkan `Emulation.setFocusEmulationEnabled` agar Clipboard API berjalan.

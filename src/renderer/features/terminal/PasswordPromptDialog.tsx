@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import type { HostSummary } from '@shared/hosts'
 import { Button } from '@renderer/components/ui/button'
 import {
   Dialog,
@@ -10,11 +9,10 @@ import {
   DialogTitle
 } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'
-import { useSessionsStore } from '@renderer/stores/sessions'
 import { usePasswordPrompt } from './connect'
 
 export function PasswordPromptDialog(): React.JSX.Element {
-  const { host, dismiss } = usePasswordPrompt()
+  const { host, onPassword, dismiss } = usePasswordPrompt()
   return (
     <Dialog open={!!host} onOpenChange={(open) => !open && dismiss()}>
       <DialogContent className="sm:max-w-sm">
@@ -24,17 +22,17 @@ export function PasswordPromptDialog(): React.JSX.Element {
             {host ? `${host.username}@${host.hostname}` : ''} — password tidak disimpan.
           </DialogDescription>
         </DialogHeader>
-        {host && <PasswordForm host={host} onDone={dismiss} />}
+        {host && onPassword && <PasswordForm onSubmit={onPassword} onDone={dismiss} />}
       </DialogContent>
     </Dialog>
   )
 }
 
 function PasswordForm({
-  host,
+  onSubmit,
   onDone
 }: {
-  host: HostSummary
+  onSubmit: (password: string) => void
   onDone: () => void
 }): React.JSX.Element {
   const [password, setPassword] = useState('')
@@ -42,7 +40,7 @@ function PasswordForm({
   function submit(e: FormEvent): void {
     e.preventDefault()
     if (!password) return
-    useSessionsStore.getState().openSession(host, password)
+    onSubmit(password)
     onDone()
   }
 

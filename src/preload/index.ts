@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IpcChannels, IpcEvents, SESSION_ID_RE, sessionChannels } from '../shared/channels'
 import type { ShellportApi } from '../shared/ipc'
 import type { HostKeyPrompt, SessionStatus } from '../shared/session'
+import type { UiCommand } from '../shared/settings'
 import type { VaultStatus } from '../shared/vault'
 
 /** Berlangganan event main → renderer; mengembalikan fungsi unsubscribe. */
@@ -67,6 +68,13 @@ const api: ShellportApi = {
     onVerify: (listener) => subscribe<HostKeyPrompt>(IpcEvents.hostkeyVerify, listener),
     respond: (requestId, accept) =>
       ipcRenderer.invoke(IpcChannels.hostkeyRespond, { requestId, accept })
+  },
+  settings: {
+    get: () => ipcRenderer.invoke(IpcChannels.settingsGet),
+    update: (patch) => ipcRenderer.invoke(IpcChannels.settingsUpdate, patch)
+  },
+  ui: {
+    onCommand: (listener) => subscribe<UiCommand>(IpcEvents.uiCommand, listener)
   }
 }
 

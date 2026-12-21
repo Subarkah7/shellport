@@ -27,7 +27,9 @@ export const IpcChannels = {
   sessionOpen: 'session:open',
   sessionResize: 'session:resize',
   sessionClose: 'session:close',
-  hostkeyRespond: 'hostkey:respond'
+  hostkeyRespond: 'hostkey:respond',
+  settingsGet: 'settings:get',
+  settingsUpdate: 'settings:update'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -35,7 +37,9 @@ export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
 /** Event main → renderer. */
 export const IpcEvents = {
   vaultChanged: 'vault:changed',
-  hostkeyVerify: 'hostkey:verify'
+  hostkeyVerify: 'hostkey:verify',
+  /** Perintah dari menu aplikasi (accelerator) → renderer. */
+  uiCommand: 'ui:command'
 } as const
 
 /** Validasi format id sesi (UUID) sebelum dipakai sebagai nama kanal. */

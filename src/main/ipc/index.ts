@@ -1,3 +1,4 @@
+import type { Db } from '../db/client'
 import type { HostsRepo } from '../db/hosts-repo'
 import type { KeysRepo } from '../keys/keys-repo'
 import type { Vault } from '../vault/vault'
@@ -5,9 +6,11 @@ import { registerAppIpc } from './app'
 import { registerHostsIpc } from './hosts'
 import { registerKeysIpc } from './keys'
 import type { SessionBridge } from './session'
+import { registerSettingsIpc } from './settings'
 import { registerVaultIpc } from './vault'
 
 export interface IpcDeps {
+  db: Db
   vault: Vault
   hostsRepo: HostsRepo
   keysRepo: KeysRepo
@@ -21,4 +24,5 @@ export function registerIpc(deps: IpcDeps): void {
   registerHostsIpc(deps.hostsRepo, deps.vault)
   registerKeysIpc(deps.keysRepo, deps.vault)
   deps.sessions.register(deps.vault)
+  registerSettingsIpc(deps.db, deps.vault)
 }

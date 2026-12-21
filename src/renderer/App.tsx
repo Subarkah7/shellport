@@ -10,7 +10,11 @@ import { HostsView } from '@renderer/features/hosts/HostsView'
 import { KeychainView } from '@renderer/features/keys/KeychainView'
 import { HostKeyDialog } from '@renderer/features/terminal/HostKeyDialog'
 import { TabBar } from '@renderer/features/terminal/TabBar'
-import { TerminalView } from '@renderer/features/terminal/TerminalView'
+import { TabPanes } from '@renderer/features/terminal/PaneTree'
+import { applyTerminalSettings } from '@renderer/features/terminal/registry'
+import { useUiCommands } from '@renderer/features/terminal/useUiCommands'
+import { SettingsView } from '@renderer/features/settings/SettingsView'
+import { useSettingsStore } from '@renderer/stores/settings'
 import { PasswordPromptDialog } from '@renderer/features/terminal/PasswordPromptDialog'
 import { useSessionsStore } from '@renderer/stores/sessions'
 
@@ -40,10 +44,17 @@ function Workspace(): React.JSX.Element {
   const { section, setSection, theme, toggleTheme } = useUiStore()
   const { tabs, active, setActive } = useSessionsStore()
   const [info, setInfo] = useState<AppInfo | null>(null)
+  const terminalSettings = useSettingsStore((s) => s.settings.terminal)
 
   useEffect(() => {
     void window.api.app.info().then(setInfo)
+    void useSettingsStore.getState().load()
   }, [])
+
+  // Terapkan perubahan tema/font/cursor ke semua terminal yang terbuka.
+  useEffect(() => applyTerminalSettings(terminalSettings), [terminalSettings])
+
+  useUiCommands()
 
   const current = NAV.find((n) => n.id === section)
 
@@ -94,6 +105,8 @@ function Workspace(): React.JSX.Element {
             <HostsView />
           ) : section === 'keychain' ? (
             <KeychainView />
+          ) : section === 'settings' ? (
+            <SettingsView />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               Belum ada isi — dibangun di milestone berikutnya.
@@ -107,7 +120,7 @@ function Workspace(): React.JSX.Element {
             className={cn('min-h-0 flex-1', active !== t.id && 'hidden')}
             aria-hidden={active !== t.id}
           >
-            <TerminalView tab={t} active={active === t.id} />
+            <TabPanes tab={t} visible={active === t.id} />
           </section>
         ))}
         <HostKeyDialog />

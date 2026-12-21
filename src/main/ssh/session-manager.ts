@@ -45,6 +45,10 @@ interface Session {
   flushTimer: ReturnType<typeof setTimeout> | null
   /** Status akhir sudah dilaporkan; event berikutnya diabaikan. */
   ended: boolean
+  /** Shell sempat terbuka (dipakai untuk menentukan `reconnectable`). */
+  wasConnected: boolean
+  /** Server mengirim exit-status/exit-signal (pengguna keluar dari shell). */
+  exited: boolean
   closedByUser: boolean
 }
 
@@ -78,6 +82,8 @@ export class SessionManager {
       pendingBytes: 0,
       flushTimer: null,
       ended: false,
+      wasConnected: false,
+      exited: false,
       closedByUser: false
     }
     this.sessions.set(session.id, session)
@@ -110,26 +116,44 @@ export class SessionManager {
           return
         }
         session.stream = stream
+        session.wasConnected = true
         this.emitStatus(session, { status: 'connected' })
         // Ukuran bisa berubah selama shell dibuka.
         stream.setWindow(session.size.rows, session.size.cols, 0, 0)
         const onData = (chunk: Buffer): void => this.queue(session, chunk)
         stream.on('data', onData)
         stream.stderr.on('data', onData)
+        stream.on('exit', () => {
+          session.exited = true
+        })
         stream.on('close', () => {
           this.flush(session)
-          this.end(session, { status: 'disconnected', message: 'Sesi berakhir' })
+          this.end(
+            session,
+            session.exited
+              ? { status: 'disconnected', message: 'Sesi berakhir', reconnectable: false }
+              : { status: 'disconnected', message: 'Koneksi terputus', reconnectable: true }
+          )
         })
       })
     })
 
     client.on('error', (err) => {
-      this.fail(session, describeError(err))
+      // Error setelah sempat tersambung = koneksi hilang → boleh reconnect.
+      this.end(session, {
+        status: 'error',
+        message: describeError(err),
+        reconnectable: session.wasConnected
+      })
     })
 
     client.on('close', () => {
       this.flush(session)
-      this.end(session, { status: 'disconnected', message: 'Koneksi terputus' })
+      this.end(session, {
+        status: 'disconnected',
+        message: 'Koneksi terputus',
+        reconnectable: session.wasConnected && !session.exited
+      })
     })
 
     const config: ConnectConfig = {
@@ -209,7 +233,7 @@ export class SessionManager {
   }
 
   private fail(s: Session, message: string): void {
-    this.end(s, { status: 'error', message })
+    this.end(s, { status: 'error', message, reconnectable: false })
   }
 
   private end(s: Session, status: SessionStatus): void {

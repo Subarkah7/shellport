@@ -100,7 +100,11 @@ describe('SSH sessions against the Docker test server', () => {
     const sid = randomUUID()
     env.manager.open({ sessionId: sid, hostId: passwordHost({ password: 'nope' }), ...size })
     await env.waitFor(sid, (_o, s) => last(s)?.status === 'error')
-    expect(last(env.statuses(sid))).toEqual({ status: 'error', message: 'Autentikasi gagal' })
+    expect(last(env.statuses(sid))).toEqual({
+      status: 'error',
+      message: 'Autentikasi gagal',
+      reconnectable: false
+    })
     expect(env.manager.has(sid)).toBe(false)
   })
 
