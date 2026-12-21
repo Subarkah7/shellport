@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react'
+import { KeyRound, Moon, Network, Server, Settings, SquareCode, Sun } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { AppInfo } from '@shared/ipc'
+import { Button } from '@renderer/components/ui/button'
+import { cn } from '@renderer/lib/utils'
+import { useUiStore, type Section } from '@renderer/stores/ui'
+
+const NAV: { id: Section; label: string; icon: LucideIcon }[] = [
+  { id: 'hosts', label: 'Hosts', icon: Server },
+  { id: 'keychain', label: 'Keychain', icon: KeyRound },
+  { id: 'forwarding', label: 'Port Forwarding', icon: Network },
+  { id: 'snippets', label: 'Snippets', icon: SquareCode },
+  { id: 'settings', label: 'Settings', icon: Settings }
+]
+
+function App(): React.JSX.Element {
+  const { section, setSection, theme, toggleTheme } = useUiStore()
+  const [info, setInfo] = useState<AppInfo | null>(null)
+
+  useEffect(() => {
+    void window.api.app.info().then(setInfo)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
+  const current = NAV.find((n) => n.id === section)
+
+  return (
+    <div className="flex h-screen bg-background text-foreground">
+      <aside className="flex w-56 flex-col border-r bg-sidebar p-3">
+        <div className="mb-4 px-2 text-lg font-semibold tracking-tight">Shellport</div>
+        <nav className="flex flex-1 flex-col gap-1">
+          {NAV.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setSection(id)}
+              className={cn(
+                'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                section === id && 'bg-accent font-medium text-accent-foreground'
+              )}
+            >
+              <Icon className="size-4" />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <Button variant="ghost" size="sm" onClick={toggleTheme} className="justify-start">
+          {theme === 'dark' ? <Sun /> : <Moon />}
+          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </Button>
+      </aside>
+
+      <main className="flex flex-1 flex-col">
+        <header className="flex h-12 items-center border-b px-4 text-sm font-medium">
+          {current?.label}
+        </header>
+        <section className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
+          Belum ada isi — dibangun di milestone berikutnya.
+        </section>
+        <footer className="border-t px-4 py-1.5 text-xs text-muted-foreground">
+          {info
+            ? `${info.name} ${info.version} · Electron ${info.versions.electron} · Node ${info.versions.node}`
+            : '…'}
+        </footer>
+      </main>
+    </div>
+  )
+}
+
+export default App

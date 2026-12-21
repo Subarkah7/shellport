@@ -1,0 +1,28 @@
+# Shellport — panduan untuk Claude Code
+
+- Rencana lengkap ada di docs/PLAN.md. Baca dulu sebelum mulai.
+- Kerjakan SATU milestone per sesi, sesuai urutan di bagian "Roadmap milestone".
+  Jangan mengerjakan fitur dari milestone berikutnya.
+- Di awal sesi: sebutkan milestone yang dikerjakan dan daftar AC-nya.
+- Di akhir sesi: jalankan `npm run typecheck && npm run lint && npm test`,
+  laporkan AC mana yang sudah terpenuhi, lalu buat commit dengan pesan `feat(Mx): ...`.
+- TypeScript strict, tanpa `any` kecuali ada komentar alasannya.
+- Keamanan (wajib):
+  - Password, private key, passphrase, dan kunci vault hanya boleh ada di main process.
+  - Jangan pernah log nilai rahasia. Jangan simpan rahasia sebagai plaintext.
+  - Renderer: contextIsolation true, nodeIntegration false, sandbox true.
+  - Semua input IPC divalidasi dengan Zod (skema di src/shared).
+- Tipe dan skema bersama ditaruh di src/shared, jangan diduplikasi.
+- Untuk uji SSH gunakan docker-compose.test.yml (server di localhost:2222),
+  jangan menghubungi server lain.
+- Jika ada keputusan desain yang tidak tercakup PLAN.md, tanyakan dulu.
+
+## Konvensi kode (ditetapkan di M0)
+
+- Alias import: `@shared/*` → src/shared, `@renderer/*` → src/renderer.
+- Kanal IPC baru: tambahkan nama di `IpcChannels` + skema Zod di `src/shared/ipc.ts`,
+  tambahkan method di `ShellportApi`, daftarkan handler lewat `handle()` di
+  `src/main/ipc/<domain>.ts`, lalu panggil dari `src/main/ipc/index.ts`.
+- Preload hanya boleh import `electron`, `src/shared/channels.ts`, dan `import type` dari `src/shared` (preload berjalan di sandbox; jangan bawa zod/paket npm ke preload).
+- Komponen shadcn ditaruh di `src/renderer/components/ui` (lihat components.json).
+- Unit test di `tests/unit/**/*.test.ts` (Vitest).
