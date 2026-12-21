@@ -7,6 +7,7 @@ import { openDatabase, type DbHandle } from './db/client'
 import { HostsRepo } from './db/hosts-repo'
 import { getSetting, SettingKeys } from './db/settings'
 import { registerIpc } from './ipc'
+import { initLog, logError, logInfo } from './log'
 import { clearPickedKeyFiles } from './ipc/keys'
 import { SessionBridge } from './ipc/session'
 import { SftpBridge } from './ipc/sftp'
@@ -24,6 +25,10 @@ import { AutoLock, DEFAULT_AUTO_LOCK_MINUTES } from './vault/auto-lock'
 import { Vault } from './vault/vault'
 
 let dbHandle: DbHandle | null = null
+
+// Error tak tertangani: catat (disensor) dan biarkan app tetap berjalan.
+process.on('uncaughtException', (err) => logError('uncaughtException', err))
+process.on('unhandledRejection', (reason) => logError('unhandledRejection', reason))
 
 // Override folder data (dipakai test E2E agar tidak menyentuh data asli pengguna).
 if (process.env['SHELLPORT_USER_DATA']) {
@@ -72,6 +77,12 @@ void app.whenReady().then(() => {
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
+
+  initLog(app.getPath('userData'))
+  logInfo(
+    'app',
+    `start ${app.getVersion()} (Electron ${process.versions.electron}, ${process.platform}-${process.arch})`
+  )
 
   dbHandle = openDatabase(
     join(app.getPath('userData'), 'shellport.db'),

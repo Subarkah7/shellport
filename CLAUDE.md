@@ -80,3 +80,9 @@
 - Server uji: `ssh` (127.0.0.1:2222, juga jump host) dan `ssh-target` (hanya terjangkau dari `ssh`).
   Integration test yang memanggil server sambil menjalankan tunnel di proses yang sama wajib
   memakai `execFile` async (execFileSync memblokir event loop → deadlock).
+- Error di handler IPC: detail ke `logs/main.log` (disensor via `src/main/log.ts`), renderer
+  hanya menerima "Terjadi kesalahan internal". Pesan yang memang untuk pengguna → kembalikan `Result`.
+- E2E: `npm run test:e2e` (Playwright + Electron, butuh server uji). Shortcut menu diklik lewat
+  `clickMenu()`; output terminal diverifikasi lewat fitur search (canvas WebGL tidak bisa dibaca DOM).
+- Packaging: `build/after-pack.cjs` menolak build bila modul native untuk target tidak ada.
+  macOS x64 hanya bisa dibangun di Mac Intel (argon2 tanpa prebuild darwin-x64).

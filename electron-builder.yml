@@ -1,38 +1,56 @@
 appId: com.shellport.app
 productName: Shellport
+copyright: Copyright © 2026 Shellport
 directories:
   buildResources: build
+  output: dist
 files:
   - '!**/.vscode/*'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,vitest.config.mts,vitest.integration.config.mts,docker-compose.test.yml,components.json}'
-  - '!{docs/*,tests/*,CLAUDE.md,drizzle.config.ts}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,vitest.config.mts,vitest.integration.config.mts,playwright.config.ts,docker-compose.test.yml,components.json}'
+  - '!{docs/*,tests/*,scripts/*,build/*,CLAUDE.md,drizzle.config.ts,test-results/*,playwright-report/*}'
 asarUnpack:
   - resources/**
+# Modul native (N-API) memakai prebuild bawaan paket; jangan rebuild untuk Electron.
+npmRebuild: false
+afterPack: build/after-pack.cjs
+artifactName: ${name}-${version}-${os}-${arch}.${ext}
+
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.icns
+  target: dmg
+  entitlementsInherit: build/entitlements.mac.plist
+  # Code signing & notarization di luar lingkup MVP (PLAN › Packaging).
+  identity: null
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}-mac-${arch}.${ext}
+
 win:
-  executableName: shellport
+  executableName: Shellport
+  target: nsis
+  icon: build/icon.png
 nsis:
-  artifactName: ${name}-${version}-setup.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
-mac:
-  target:
-    - target: dmg
-      arch: [x64, arm64]
-  entitlementsInherit: build/entitlements.mac.plist
-  notarize: false
-dmg:
-  artifactName: ${name}-${version}-${arch}.${ext}
+  artifactName: ${name}-${version}-win-${arch}-setup.${ext}
+
 linux:
+  executableName: shellport
+  icon: build/icon.png
   target:
     - AppImage
     - deb
-  maintainer: Shellport
-  category: Utility
-appImage:
-  artifactName: ${name}-${version}.${ext}
-npmRebuild: false
+  category: Development
+  synopsis: SSH client desktop
+  # TODO: ganti dengan kontak maintainer sungguhan sebelum rilis publik.
+  maintainer: Shellport Developers <shellport@example.com>
+deb:
+  depends: ['libnss3', 'libsecret-1-0']

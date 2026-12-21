@@ -36,5 +36,10 @@ export default defineConfig(
       'react-refresh/only-export-components': 'off'
     }
   },
+  {
+    // Skrip Node/Electron CommonJS (mis. scripts/render-icon.cjs).
+    files: ['**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' }
+  },
   eslintConfigPrettier
 )

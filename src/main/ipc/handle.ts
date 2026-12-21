@@ -1,6 +1,7 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import type { z } from 'zod'
 import type { IpcChannel } from '../../shared/ipc'
+import { logError } from '../log'
 
 export interface HandleOptions {
   /** Jika diisi dan mengembalikan false, permintaan ditolak (mis. vault terkunci). */
@@ -25,6 +26,13 @@ export function handle<S extends z.ZodType, R>(
     if (!parsed.success) {
       throw new Error(`Invalid payload for ${channel}`)
     }
-    return handler(parsed.data, event)
+    try {
+      return await handler(parsed.data, event)
+    } catch (e) {
+      // Detail ke log (disensor); renderer hanya menerima pesan generik.
+      logError(channel, e)
+      // Electron hanya meneruskan `message` ke renderer; `cause` tetap di main.
+      throw new Error('Terjadi kesalahan internal', { cause: e })
+    }
   })
 }

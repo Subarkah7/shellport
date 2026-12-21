@@ -6,6 +6,8 @@ import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/utils'
 import { useUiStore, type Section } from '@renderer/stores/ui'
 import { VaultGate } from '@renderer/features/vault/VaultGate'
+import { ErrorBoundary } from '@renderer/components/ErrorBoundary'
+import { Toaster } from '@renderer/components/Toaster'
 import { HostsView } from '@renderer/features/hosts/HostsView'
 import { KeychainView } from '@renderer/features/keys/KeychainView'
 import { HostKeyDialog } from '@renderer/features/terminal/HostKeyDialog'
@@ -43,9 +45,12 @@ function App(): React.JSX.Element {
   }, [theme])
 
   return (
-    <VaultGate>
-      <Workspace />
-    </VaultGate>
+    <ErrorBoundary area="aplikasi">
+      <VaultGate>
+        <Workspace />
+      </VaultGate>
+      <Toaster />
+    </ErrorBoundary>
   )
 }
 
@@ -118,17 +123,19 @@ function Workspace(): React.JSX.Element {
         <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             <section className={cn('min-h-0 flex-1', active !== 'home' && 'hidden')}>
-              {section === 'hosts' ? (
-                <HostsView />
-              ) : section === 'keychain' ? (
-                <KeychainView />
-              ) : section === 'forwarding' ? (
-                <ForwardingView />
-              ) : section === 'snippets' ? (
-                <SnippetsView />
-              ) : (
-                <SettingsView />
-              )}
+              <ErrorBoundary key={section} area={`halaman ${current?.label ?? ''}`}>
+                {section === 'hosts' ? (
+                  <HostsView />
+                ) : section === 'keychain' ? (
+                  <KeychainView />
+                ) : section === 'forwarding' ? (
+                  <ForwardingView />
+                ) : section === 'snippets' ? (
+                  <SnippetsView />
+                ) : (
+                  <SettingsView />
+                )}
+              </ErrorBoundary>
             </section>
             {/* Terminal tetap ter-mount saat tab lain aktif agar buffer & scrollback tidak hilang. */}
             {tabs.map((t) => (
@@ -137,11 +144,13 @@ function Workspace(): React.JSX.Element {
                 className={cn('min-h-0 flex-1', active !== t.id && 'hidden')}
                 aria-hidden={active !== t.id}
               >
-                {t.kind === 'terminal' ? (
-                  <TabPanes tab={t} visible={active === t.id} />
-                ) : (
-                  <SftpView sftpId={t.sftpId} />
-                )}
+                <ErrorBoundary area="tab ini">
+                  {t.kind === 'terminal' ? (
+                    <TabPanes tab={t} visible={active === t.id} />
+                  ) : (
+                    <SftpView sftpId={t.sftpId} />
+                  )}
+                </ErrorBoundary>
               </section>
             ))}
           </div>
