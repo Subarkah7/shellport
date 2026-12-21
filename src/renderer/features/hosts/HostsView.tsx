@@ -27,6 +27,7 @@ import { Input } from '@renderer/components/ui/input'
 import { cn } from '@renderer/lib/utils'
 import { useHostsStore, type GroupFilter } from '@renderer/stores/hosts'
 import { connectHost } from '@renderer/features/terminal/connect'
+import { openSftp } from '@renderer/features/sftp/actions'
 import { HostFormDialog } from './HostFormDialog'
 
 const DRAG_TYPE = 'application/x-shellport-host'
@@ -428,7 +429,7 @@ function HostItem({
         <ContextMenuSeparator />
         <ContextMenuItem onSelect={onEdit}>Edit</ContextMenuItem>
         <ContextMenuItem onSelect={onDuplicate}>Duplicate</ContextMenuItem>
-        <ContextMenuItem disabled>Open SFTP</ContextMenuItem>
+        <ContextMenuItem onSelect={() => openSftp(host)}>Open SFTP</ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" onSelect={onDelete}>
           Delete

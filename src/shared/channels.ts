@@ -28,6 +28,21 @@ export const IpcChannels = {
   sessionResize: 'session:resize',
   sessionClose: 'session:close',
   hostkeyRespond: 'hostkey:respond',
+  sftpOpen: 'sftp:open',
+  sftpClose: 'sftp:close',
+  sftpList: 'sftp:list',
+  sftpMkdir: 'sftp:mkdir',
+  sftpRename: 'sftp:rename',
+  sftpDelete: 'sftp:delete',
+  sftpUpload: 'sftp:upload',
+  sftpDownload: 'sftp:download',
+  sftpCancel: 'sftp:cancel',
+  sftpClear: 'sftp:clear',
+  localHome: 'local:home',
+  localList: 'local:list',
+  localMkdir: 'local:mkdir',
+  localRename: 'local:rename',
+  localTrash: 'local:trash',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update'
 } as const
@@ -44,6 +59,12 @@ export const IpcEvents = {
 
 /** Validasi format id sesi (UUID) sebelum dipakai sebagai nama kanal. */
 export const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Kanal per koneksi SFTP (main → renderer). */
+export const sftpChannels = {
+  status: (id: string) => `sftp:status:${id}`,
+  progress: (id: string) => `sftp:progress:${id}`
+}
 
 /** Kanal per sesi (lihat docs/PLAN.md › Arsitektur). */
 export const sessionChannels = {

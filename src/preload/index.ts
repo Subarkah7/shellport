@@ -1,8 +1,15 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { IpcChannels, IpcEvents, SESSION_ID_RE, sessionChannels } from '../shared/channels'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
+import {
+  IpcChannels,
+  IpcEvents,
+  SESSION_ID_RE,
+  sessionChannels,
+  sftpChannels
+} from '../shared/channels'
 import type { ShellportApi } from '../shared/ipc'
 import type { HostKeyPrompt, SessionStatus } from '../shared/session'
 import type { UiCommand } from '../shared/settings'
+import type { SftpStatus, TransferInfo } from '../shared/sftp'
 import type { VaultStatus } from '../shared/vault'
 
 /** Berlangganan event main → renderer; mengembalikan fungsi unsubscribe. */
@@ -75,6 +82,33 @@ const api: ShellportApi = {
   },
   ui: {
     onCommand: (listener) => subscribe<UiCommand>(IpcEvents.uiCommand, listener)
+  },
+  sftp: {
+    open: (sftpId, hostId, password) =>
+      ipcRenderer.invoke(IpcChannels.sftpOpen, { sftpId, hostId, password }),
+    close: (sftpId) => ipcRenderer.invoke(IpcChannels.sftpClose, { sftpId }),
+    list: (sftpId, path) => ipcRenderer.invoke(IpcChannels.sftpList, { sftpId, path }),
+    mkdir: (sftpId, dir, name) => ipcRenderer.invoke(IpcChannels.sftpMkdir, { sftpId, dir, name }),
+    rename: (sftpId, path, newName) =>
+      ipcRenderer.invoke(IpcChannels.sftpRename, { sftpId, path, newName }),
+    delete: (sftpId, paths) => ipcRenderer.invoke(IpcChannels.sftpDelete, { sftpId, paths }),
+    upload: (sftpId, localPaths, remoteDir) =>
+      ipcRenderer.invoke(IpcChannels.sftpUpload, { sftpId, localPaths, remoteDir }),
+    download: (sftpId, remotePaths, localDir) =>
+      ipcRenderer.invoke(IpcChannels.sftpDownload, { sftpId, remotePaths, localDir }),
+    cancel: (transferId) => ipcRenderer.invoke(IpcChannels.sftpCancel, { transferId }),
+    clearFinished: (sftpId) => ipcRenderer.invoke(IpcChannels.sftpClear, { sftpId }),
+    onStatus: (id, listener) => subscribe<SftpStatus>(sftpChannels.status(sessionId(id)), listener),
+    onTransfer: (id, listener) =>
+      subscribe<TransferInfo>(sftpChannels.progress(sessionId(id)), listener)
+  },
+  local: {
+    home: () => ipcRenderer.invoke(IpcChannels.localHome),
+    list: (path) => ipcRenderer.invoke(IpcChannels.localList, { path }),
+    mkdir: (dir, name) => ipcRenderer.invoke(IpcChannels.localMkdir, { dir, name }),
+    rename: (path, newName) => ipcRenderer.invoke(IpcChannels.localRename, { path, newName }),
+    trash: (paths) => ipcRenderer.invoke(IpcChannels.localTrash, { paths }),
+    pathForFile: (file) => webUtils.getPathForFile(file)
   }
 }
 

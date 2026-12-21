@@ -9,6 +9,8 @@ import { getSetting, SettingKeys } from './db/settings'
 import { registerIpc } from './ipc'
 import { clearPickedKeyFiles } from './ipc/keys'
 import { SessionBridge } from './ipc/session'
+import { SftpBridge } from './ipc/sftp'
+import { SftpManager } from './sftp/sftp-manager'
 import { KeysRepo } from './keys/keys-repo'
 import { HostKeyVerifier, KnownHostsRepo } from './ssh/hostkey'
 import { SessionManager } from './ssh/session-manager'
@@ -102,16 +104,25 @@ void app.whenReady().then(() => {
       onConnected: (hostId) => hostsRepo.touchConnected(hostId)
     })
   )
+  const sftp = new SftpBridge(sessions)
+  sftp.attach(
+    new SftpManager({
+      events: { status: sftp.sendStatus, transfer: sftp.sendTransfer },
+      resolveTarget: (hostId, password) => resolveTarget(db, vault, hostId, password),
+      verifyHostKey: (id, host, port, key) => hostKeys.verify(id, host, port, key)
+    })
+  )
   // Vault terkunci → semua sesi SSH ditutup (kredensial tidak boleh dipakai lagi).
   vault.onChange((status) => {
     if (status !== 'unlocked') {
       sessions.closeAll()
+      sftp.closeAll()
       clearPickedKeyFiles()
     }
   })
 
   buildAppMenu({ lockNow: () => vault.lock() }, { dev: is.dev })
-  registerIpc({ db, vault, hostsRepo, keysRepo: new KeysRepo(db, vault), sessions })
+  registerIpc({ db, vault, hostsRepo, keysRepo: new KeysRepo(db, vault), sessions, sftp })
   createWindow()
 
   app.on('activate', () => {
@@ -120,6 +131,7 @@ void app.whenReady().then(() => {
 
   app.on('will-quit', () => {
     sessions.closeAll()
+    sftp.closeAll()
     autoLock.stop()
     vault.lock()
     dbHandle?.close()

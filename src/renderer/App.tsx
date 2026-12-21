@@ -11,6 +11,7 @@ import { KeychainView } from '@renderer/features/keys/KeychainView'
 import { HostKeyDialog } from '@renderer/features/terminal/HostKeyDialog'
 import { TabBar } from '@renderer/features/terminal/TabBar'
 import { TabPanes } from '@renderer/features/terminal/PaneTree'
+import { SftpView } from '@renderer/features/sftp/SftpView'
 import { applyTerminalSettings } from '@renderer/features/terminal/registry'
 import { useUiCommands } from '@renderer/features/terminal/useUiCommands'
 import { SettingsView } from '@renderer/features/settings/SettingsView'
@@ -120,7 +121,11 @@ function Workspace(): React.JSX.Element {
             className={cn('min-h-0 flex-1', active !== t.id && 'hidden')}
             aria-hidden={active !== t.id}
           >
-            <TabPanes tab={t} visible={active === t.id} />
+            {t.kind === 'terminal' ? (
+              <TabPanes tab={t} visible={active === t.id} />
+            ) : (
+              <SftpView sftpId={t.sftpId} />
+            )}
           </section>
         ))}
         <HostKeyDialog />

@@ -6,6 +6,7 @@ import { registerAppIpc } from './app'
 import { registerHostsIpc } from './hosts'
 import { registerKeysIpc } from './keys'
 import type { SessionBridge } from './session'
+import type { SftpBridge } from './sftp'
 import { registerSettingsIpc } from './settings'
 import { registerVaultIpc } from './vault'
 
@@ -15,6 +16,7 @@ export interface IpcDeps {
   hostsRepo: HostsRepo
   keysRepo: KeysRepo
   sessions: SessionBridge
+  sftp: SftpBridge
 }
 
 /** Satu file per domain; daftarkan semuanya di sini. */
@@ -24,5 +26,6 @@ export function registerIpc(deps: IpcDeps): void {
   registerHostsIpc(deps.hostsRepo, deps.vault)
   registerKeysIpc(deps.keysRepo, deps.vault)
   deps.sessions.register(deps.vault)
+  deps.sftp.register(deps.vault)
   registerSettingsIpc(deps.db, deps.vault)
 }

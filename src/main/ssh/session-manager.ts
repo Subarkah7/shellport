@@ -1,4 +1,8 @@
 import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
+import { answerKeyboardInteractive, buildConnectConfig } from './connect'
+import { describeError } from './errors'
+
+export { describeError }
 import type { SessionStatus } from '../../shared/session'
 import { SessionError, type ConnectTarget } from './target'
 
@@ -97,12 +101,7 @@ export class SessionManager {
       return
     }
 
-    const password = target.auth.type === 'password' ? target.auth.password : undefined
-
-    client.on('keyboard-interactive', (_name, _instr, _lang, prompts, finish) => {
-      // Server yang hanya menerima keyboard-interactive: jawab prompt dengan password.
-      finish(prompts.map(() => password ?? ''))
-    })
+    answerKeyboardInteractive(client, target)
 
     client.on('ready', () => {
       this.deps.onConnected?.(target.hostId)
@@ -156,21 +155,11 @@ export class SessionManager {
       })
     })
 
-    const config: ConnectConfig = {
-      host: target.hostname,
-      port: target.port,
-      username: target.username,
-      readyTimeout: 20_000,
-      keepaliveInterval: 15_000,
-      keepaliveCountMax: 4,
-      hostVerifier: (key: Buffer, verify: (valid: boolean) => void) => {
-        this.deps
-          .verifyHostKey(session.id, target.hostname, target.port, key)
-          .then(verify, () => verify(false))
-      },
-      ...authConfig(target),
-      ...this.deps.connectOverrides
-    }
+    const config = buildConnectConfig(
+      target,
+      (host, port, key) => this.deps.verifyHostKey(session.id, host, port, key),
+      this.deps.connectOverrides
+    )
 
     try {
       client.connect(config)
@@ -261,43 +250,4 @@ export class SessionManager {
     s.client.end()
     this.sessions.delete(s.id)
   }
-}
-
-function authConfig(target: ConnectTarget): Partial<ConnectConfig> {
-  switch (target.auth.type) {
-    case 'password':
-      return { password: target.auth.password, tryKeyboard: true }
-    case 'key':
-      return { privateKey: target.auth.privateKey, passphrase: target.auth.passphrase }
-    case 'agent':
-      return { agent: target.auth.agent }
-  }
-}
-
-/** Ubah error ssh2/jaringan menjadi pesan yang aman dan dapat dipahami. */
-export function describeError(err: unknown): string {
-  if (!(err instanceof Error)) return 'Koneksi gagal'
-  const e = err as Error & { level?: string; code?: string }
-  if (e.level === 'client-authentication') return 'Autentikasi gagal'
-  if (e.level === 'client-timeout') return 'Timeout saat menghubungkan'
-  switch (e.code) {
-    case 'ECONNREFUSED':
-      return 'Koneksi ditolak (port tertutup atau server mati)'
-    case 'ENOTFOUND':
-    case 'EAI_AGAIN':
-      return 'Hostname tidak ditemukan'
-    case 'EHOSTUNREACH':
-    case 'ENETUNREACH':
-      return 'Host tidak dapat dijangkau'
-    case 'ETIMEDOUT':
-      return 'Timeout saat menghubungkan'
-    case 'ECONNRESET':
-      return 'Koneksi diputus oleh server'
-  }
-  if (/host denied|verification failed/i.test(e.message)) return 'Host key ditolak'
-  if (/privateKey|private key|passphrase/i.test(e.message)) {
-    return 'Private key tidak bisa dibaca atau passphrase salah'
-  }
-  if (/agent/i.test(e.message)) return 'Gagal memakai SSH agent'
-  return 'Koneksi gagal'
 }

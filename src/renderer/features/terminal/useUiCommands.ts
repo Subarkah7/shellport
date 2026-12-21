@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import type { UiCommand } from '@shared/settings'
-import { useSessionsStore } from '@renderer/stores/sessions'
+import { isTerminal, useSessionsStore } from '@renderer/stores/sessions'
 import { useUiStore } from '@renderer/stores/ui'
+import { closeWorkspaceTab } from '@renderer/features/sftp/actions'
 import { reconnectSession, splitFocused } from './connect'
 
 /** Menjalankan perintah dari menu aplikasi (accelerator) di renderer. */
@@ -9,7 +10,7 @@ export function runUiCommand(command: UiCommand): void {
   const store = useSessionsStore.getState()
   const { tabs, active, sessions } = store
   const tab = tabs.find((t) => t.id === active)
-  const focused = tab ? sessions[tab.focused] : undefined
+  const focused = tab && isTerminal(tab) ? sessions[tab.focused] : undefined
 
   switch (command) {
     case 'split-right':
@@ -18,6 +19,7 @@ export function runUiCommand(command: UiCommand): void {
       return void splitFocused('column')
     case 'close-pane':
       if (focused) store.closePane(focused.id)
+      else if (tab?.kind === 'sftp') closeWorkspaceTab(tab.id)
       return
     case 'find':
       if (focused) store.setSearch(store.searchFor === focused.id ? null : focused.id)

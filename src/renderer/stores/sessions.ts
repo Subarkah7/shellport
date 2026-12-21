@@ -37,17 +37,31 @@ export interface SessionInfo {
 }
 
 export interface TerminalTab {
+  kind: 'terminal'
   id: string
   root: PaneNode
   focused: string
 }
+
+export interface SftpTab {
+  kind: 'sftp'
+  id: string
+  sftpId: string
+  hostId: string
+  title: string
+  color: string | null
+}
+
+export type WorkspaceTab = TerminalTab | SftpTab
+
+export const isTerminal = (t: WorkspaceTab): t is TerminalTab => t.kind === 'terminal'
 
 /** 'home' = tab non-terminal (Hosts, Keychain, ...). */
 export type ActiveTab = 'home' | string
 
 interface SessionsState {
   sessions: Record<string, SessionInfo>
-  tabs: TerminalTab[]
+  tabs: WorkspaceTab[]
   active: ActiveTab
   /** Sesi yang sedang menampilkan bar pencarian. */
   searchFor: string | null
@@ -63,6 +77,8 @@ interface SessionsState {
   cancelReconnect: (sessionId: string) => void
   setSearch: (sessionId: string | null) => void
   closeAllLocal: () => void
+  addSftpTab: (tab: Omit<SftpTab, 'kind' | 'id'>) => string
+  removeTab: (tabId: string) => void
 }
 
 /** Ukuran awal sebelum terminal di-fit; diperbarui lewat resize setelah tampil. */
@@ -77,8 +93,8 @@ function clearRetry(id: string): void {
   retryTimers.delete(id)
 }
 
-export function tabOfSession(tabs: TerminalTab[], sessionId: string): TerminalTab | undefined {
-  return tabs.find((t) => leaves(t.root).includes(sessionId))
+export function tabOfSession(tabs: WorkspaceTab[], sessionId: string): TerminalTab | undefined {
+  return tabs.filter(isTerminal).find((t) => leaves(t.root).includes(sessionId))
 }
 
 export const useSessionsStore = create<SessionsState>()((set, get) => {
@@ -184,7 +200,7 @@ export const useSessionsStore = create<SessionsState>()((set, get) => {
   setFocusHandler((id) => {
     const tab = tabOfSession(get().tabs, id)
     if (tab && tab.focused !== id) {
-      set((st) => ({ tabs: st.tabs.map((t) => (t.id === tab.id ? { ...t, focused: id } : t)) }))
+      set((st) => ({ tabs: st.tabs.map((t) => (t.id === tab.id ? { ...tab, focused: id } : t)) }))
     }
   })
 
@@ -198,7 +214,12 @@ export const useSessionsStore = create<SessionsState>()((set, get) => {
 
     openSession: (host, password) => {
       const id = createSession(host)
-      const tab: TerminalTab = { id: crypto.randomUUID(), root: leaf(id), focused: id }
+      const tab: TerminalTab = {
+        kind: 'terminal',
+        id: crypto.randomUUID(),
+        root: leaf(id),
+        focused: id
+      }
       set((st) => ({ tabs: [...st.tabs, tab], active: tab.id }))
       start(id, password)
       return id
@@ -207,7 +228,7 @@ export const useSessionsStore = create<SessionsState>()((set, get) => {
     splitPane: (host, direction, password) => {
       const { tabs, active } = get()
       const tab = tabs.find((t) => t.id === active)
-      if (!tab) return null
+      if (!tab || !isTerminal(tab)) return null
       const id = createSession(host)
       const root = splitLeaf(tab.root, tab.focused, id, direction, crypto.randomUUID())
       set((st) => ({
@@ -218,26 +239,38 @@ export const useSessionsStore = create<SessionsState>()((set, get) => {
     },
 
     closePane: (sessionId) => {
-      const { tabs, active } = get()
-      const tab = tabOfSession(tabs, sessionId)
+      const tab = tabOfSession(get().tabs, sessionId)
       destroySession(sessionId)
       if (!tab) return
       const root = removeLeaf(tab.root, sessionId)
       if (!root) {
-        const idx = tabs.findIndex((t) => t.id === tab.id)
-        const remaining = tabs.filter((t) => t.id !== tab.id)
-        const neighbor = remaining[Math.min(idx, remaining.length - 1)]
-        set({ tabs: remaining, active: active === tab.id ? (neighbor?.id ?? 'home') : active })
+        get().removeTab(tab.id)
         return
       }
       const focused = tab.focused === sessionId ? leaves(root)[0]! : tab.focused
-      set((st) => ({ tabs: st.tabs.map((t) => (t.id === tab.id ? { ...t, root, focused } : t)) }))
+      set((st) => ({ tabs: st.tabs.map((t) => (t.id === tab.id ? { ...tab, root, focused } : t)) }))
     },
 
+    /** Tutup tab terminal (semua pane-nya). Tab SFTP ditutup lewat store SFTP. */
     closeTab: (tabId) => {
       const tab = get().tabs.find((t) => t.id === tabId)
-      if (!tab) return
+      if (!tab || !isTerminal(tab)) return
       for (const id of leaves(tab.root)) get().closePane(id)
+    },
+
+    addSftpTab: (fields) => {
+      const tab: SftpTab = { kind: 'sftp', id: crypto.randomUUID(), ...fields }
+      set((st) => ({ tabs: [...st.tabs, tab], active: tab.id }))
+      return tab.id
+    },
+
+    removeTab: (tabId) => {
+      const { tabs, active } = get()
+      const idx = tabs.findIndex((t) => t.id === tabId)
+      if (idx < 0) return
+      const remaining = tabs.filter((t) => t.id !== tabId)
+      const neighbor = remaining[Math.min(idx, remaining.length - 1)]
+      set({ tabs: remaining, active: active === tabId ? (neighbor?.id ?? 'home') : active })
     },
 
     focusPane: (sessionId) => {
@@ -251,13 +284,13 @@ export const useSessionsStore = create<SessionsState>()((set, get) => {
 
     focusNextPane: () => {
       const tab = get().tabs.find((t) => t.id === get().active)
-      if (tab) get().focusPane(nextLeaf(tab.root, tab.focused))
+      if (tab && isTerminal(tab)) get().focusPane(nextLeaf(tab.root, tab.focused))
     },
 
     resizeSplit: (tabId, splitId, ratio) =>
       set((st) => ({
         tabs: st.tabs.map((t) =>
-          t.id === tabId ? { ...t, root: setRatio(t.root, splitId, ratio) } : t
+          t.id === tabId && isTerminal(t) ? { ...t, root: setRatio(t.root, splitId, ratio) } : t
         )
       })),
 

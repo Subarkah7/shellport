@@ -63,3 +63,11 @@
 - Server uji mematikan `PerSourcePenalties` (OpenSSH ≥ 9.8) karena test reconnect sengaja
   mematikan proses sesi; server sungguhan bisa menolak koneksi sementara setelah crash.
 - Test E2E (CDP): aktifkan `Emulation.setFocusEmulationEnabled` agar Clipboard API berjalan.
+- SFTP: `src/main/sftp/sftp-manager.ts` (tanpa Electron). Satu channel SFTP untuk browsing,
+  satu channel per transfer (fastGet/fastPut, 32×32 KiB) — batal = tutup channel transfer itu.
+  Maks. 2 transfer berjalan per koneksi. Folder diekspansi rekursif menjadi transfer per file.
+- Hapus file lokal = pindah ke Trash (`shell.trashItem`), hapus remote = permanen (rekursif).
+- Tab workspace adalah union `terminal | sftp` (`src/renderer/stores/sessions.ts`); tutup tab
+  apa pun lewat `closeWorkspaceTab`.
+- Uji 1 GB (`tests/integration/sftp.test.ts`) menulis ~1 GB ke container uji; Docker Desktop
+  tidak langsung mengembalikan ruang disk ke macOS.

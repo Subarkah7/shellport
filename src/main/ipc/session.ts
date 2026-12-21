@@ -30,6 +30,7 @@ export class SessionBridge {
   >()
   private manager: SessionManager | null = null
   private readonly trackedContents = new Set<number>()
+  private readonly ownerGoneListeners: ((ownerId: number) => void)[] = []
 
   attach(manager: SessionManager): void {
     this.manager = manager
@@ -63,6 +64,21 @@ export class SessionBridge {
       const prompt: HostKeyPrompt = { requestId, ...req }
       wc.send(IpcEvents.hostkeyVerify, prompt)
     })
+  }
+
+  /** Daftarkan pemilik id lain (mis. koneksi SFTP) agar dialog host key sampai ke jendelanya. */
+  registerOwner(id: string, wc: WebContents): void {
+    this.owners.set(id, wc.id)
+    this.track(wc)
+  }
+
+  releaseOwner(id: string): void {
+    this.owners.delete(id)
+  }
+
+  /** Dipanggil saat jendela pemilik ditutup / di-reload. */
+  onOwnerGone(listener: (ownerId: number) => void): void {
+    this.ownerGoneListeners.push(listener)
   }
 
   // Siklus hidup ─────────────────────────────────────────────────────────────
@@ -141,6 +157,7 @@ export class SessionBridge {
   }
 
   private closeOwnedBy(ownerId: number): void {
+    for (const l of this.ownerGoneListeners) l(ownerId)
     for (const [id, owner] of this.owners) if (owner === ownerId) this.close(id)
     for (const [id, p] of this.pendingHostKeys)
       if (p.ownerId === ownerId) this.resolveHostKey(id, false)

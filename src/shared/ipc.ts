@@ -10,6 +10,7 @@ import type {
 } from './keys'
 import type { HostKeyPrompt, OpenSessionInput, SessionStatus } from './session'
 import type { AppSettings, UiCommand, UpdateSettingsInput } from './settings'
+import type { FileEntry, FsResult, SftpStatus, TransferInfo } from './sftp'
 import type { SetupVaultInput, UnlockResult, UnlockVaultInput, VaultStatus } from './vault'
 
 /**
@@ -89,5 +90,30 @@ export interface ShellportApi {
   }
   ui: {
     onCommand: (listener: (command: UiCommand) => void) => () => void
+  }
+  sftp: {
+    /** Berlangganan onStatus/onTransfer dulu, baru open. @returns direktori home remote. */
+    open: (sftpId: string, hostId: string, password?: string) => Promise<FsResult<string>>
+    close: (sftpId: string) => Promise<void>
+    list: (sftpId: string, path: string) => Promise<FsResult<FileEntry[]>>
+    mkdir: (sftpId: string, dir: string, name: string) => Promise<FsResult<string>>
+    rename: (sftpId: string, path: string, newName: string) => Promise<FsResult<string>>
+    delete: (sftpId: string, paths: string[]) => Promise<FsResult<null>>
+    upload: (sftpId: string, localPaths: string[], remoteDir: string) => Promise<FsResult<number>>
+    download: (sftpId: string, remotePaths: string[], localDir: string) => Promise<FsResult<number>>
+    cancel: (transferId: string) => Promise<void>
+    clearFinished: (sftpId: string) => Promise<void>
+    onStatus: (sftpId: string, listener: (status: SftpStatus) => void) => () => void
+    onTransfer: (sftpId: string, listener: (info: TransferInfo) => void) => () => void
+  }
+  local: {
+    home: () => Promise<string>
+    list: (path: string) => Promise<FsResult<FileEntry[]>>
+    mkdir: (dir: string, name: string) => Promise<FsResult<string>>
+    rename: (path: string, newName: string) => Promise<FsResult<string>>
+    /** Pindahkan ke Trash/Recycle Bin. */
+    trash: (paths: string[]) => Promise<FsResult<null>>
+    /** Path asli dari File yang di-drop dari file explorer OS. */
+    pathForFile: (file: File) => string
   }
 }
