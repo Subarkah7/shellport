@@ -122,6 +122,10 @@ export class HostsRepo {
     return this.getHost(copyId) as HostSummary
   }
 
+  touchConnected(id: string): void {
+    this.db.update(hosts).set({ lastConnectedAt: Date.now() }).where(eq(hosts.id, id)).run()
+  }
+
   deleteHost(id: string): void {
     this.db.delete(hosts).where(eq(hosts.id, id)).run()
   }

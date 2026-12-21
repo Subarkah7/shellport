@@ -1,7 +1,23 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { IpcChannels, IpcEvents } from '../shared/channels'
+import { IpcChannels, IpcEvents, SESSION_ID_RE, sessionChannels } from '../shared/channels'
 import type { ShellportApi } from '../shared/ipc'
+import type { HostKeyPrompt, SessionStatus } from '../shared/session'
 import type { VaultStatus } from '../shared/vault'
+
+/** Berlangganan event main → renderer; mengembalikan fungsi unsubscribe. */
+function subscribe<T>(channel: string, listener: (payload: T) => void): () => void {
+  const handler = (_e: IpcRendererEvent, payload: T): void => listener(payload)
+  ipcRenderer.on(channel, handler)
+  return () => {
+    ipcRenderer.removeListener(channel, handler)
+  }
+}
+
+/** Id sesi dipakai sebagai bagian nama kanal, jadi wajib UUID. */
+function sessionId(id: string): string {
+  if (!SESSION_ID_RE.test(id)) throw new Error('Invalid session id')
+  return id
+}
 
 // Hanya API bertipe yang diekspos; renderer tidak pernah mendapat ipcRenderer mentah.
 const api: ShellportApi = {
@@ -13,13 +29,7 @@ const api: ShellportApi = {
     setup: (input) => ipcRenderer.invoke(IpcChannels.vaultSetup, input),
     unlock: (input) => ipcRenderer.invoke(IpcChannels.vaultUnlock, input),
     lock: () => ipcRenderer.invoke(IpcChannels.vaultLock),
-    onChanged: (listener) => {
-      const handler = (_e: IpcRendererEvent, status: VaultStatus): void => listener(status)
-      ipcRenderer.on(IpcEvents.vaultChanged, handler)
-      return () => {
-        ipcRenderer.removeListener(IpcEvents.vaultChanged, handler)
-      }
-    }
+    onChanged: (listener) => subscribe<VaultStatus>(IpcEvents.vaultChanged, listener)
   },
   hosts: {
     list: () => ipcRenderer.invoke(IpcChannels.hostsList),
@@ -36,6 +46,21 @@ const api: ShellportApi = {
   },
   keys: {
     list: () => ipcRenderer.invoke(IpcChannels.keysList)
+  },
+  session: {
+    open: (input) => ipcRenderer.invoke(IpcChannels.sessionOpen, input),
+    write: (id, data) => ipcRenderer.send(sessionChannels.write(sessionId(id)), data),
+    resize: (id, cols, rows) =>
+      ipcRenderer.invoke(IpcChannels.sessionResize, { sessionId: id, cols, rows }),
+    close: (id) => ipcRenderer.invoke(IpcChannels.sessionClose, { sessionId: id }),
+    onData: (id, listener) => subscribe<Uint8Array>(sessionChannels.data(sessionId(id)), listener),
+    onStatus: (id, listener) =>
+      subscribe<SessionStatus>(sessionChannels.status(sessionId(id)), listener)
+  },
+  hostkey: {
+    onVerify: (listener) => subscribe<HostKeyPrompt>(IpcEvents.hostkeyVerify, listener),
+    respond: (requestId, accept) =>
+      ipcRenderer.invoke(IpcChannels.hostkeyRespond, { requestId, accept })
   }
 }
 

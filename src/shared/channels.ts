@@ -17,12 +17,30 @@ export const IpcChannels = {
   groupsCreate: 'groups:create',
   groupsRename: 'groups:rename',
   groupsDelete: 'groups:delete',
-  keysList: 'keys:list'
+  keysList: 'keys:list',
+  sessionOpen: 'session:open',
+  sessionResize: 'session:resize',
+  sessionClose: 'session:close',
+  hostkeyRespond: 'hostkey:respond'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
 
 /** Event main → renderer. */
 export const IpcEvents = {
-  vaultChanged: 'vault:changed'
+  vaultChanged: 'vault:changed',
+  hostkeyVerify: 'hostkey:verify'
 } as const
+
+/** Validasi format id sesi (UUID) sebelum dipakai sebagai nama kanal. */
+export const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Kanal per sesi (lihat docs/PLAN.md › Arsitektur). */
+export const sessionChannels = {
+  /** main → renderer, Uint8Array */
+  data: (id: string) => `session:data:${id}`,
+  /** main → renderer, SessionStatus */
+  status: (id: string) => `session:status:${id}`,
+  /** renderer → main (send), string */
+  write: (id: string) => `session:write:${id}`
+}

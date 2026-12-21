@@ -40,3 +40,10 @@
   tiap dialog dibuka) — jangan reset state lewat `useEffect` (dilarang lint react-hooks).
 - Komponen shadcn: CLI `shadcn add` salah membaca alias `utils` di repo ini. Kalau dipakai,
   cek ulang import `cn` → `@renderer/lib/utils` dan jangan biarkan paket npm `cn` terinstall.
+- SSH: logika koneksi ada di `src/main/ssh/` (tanpa Electron, bisa diuji langsung);
+  `src/main/ipc/session.ts` hanya menjembatani ke webContents. Sesi baru: renderer membuat
+  `sessionId` (UUID) dan berlangganan `onData/onStatus` SEBELUM memanggil `session.open`.
+- Integration test: `npm run test:ssh:up` lalu `npm run test:integration`
+  (server di 127.0.0.1:2222, user `shellport`/`shellport-test`, key `tests/fixtures/ssh/test_ed25519`).
+  `npm test` tidak butuh Docker.
+- Vault terkunci → semua sesi SSH ditutup (lihat `src/main/index.ts`).

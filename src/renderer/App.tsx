@@ -7,6 +7,11 @@ import { cn } from '@renderer/lib/utils'
 import { useUiStore, type Section } from '@renderer/stores/ui'
 import { VaultGate } from '@renderer/features/vault/VaultGate'
 import { HostsView } from '@renderer/features/hosts/HostsView'
+import { HostKeyDialog } from '@renderer/features/terminal/HostKeyDialog'
+import { TabBar } from '@renderer/features/terminal/TabBar'
+import { TerminalView } from '@renderer/features/terminal/TerminalView'
+import { PasswordPromptDialog } from '@renderer/features/terminal/PasswordPromptDialog'
+import { useSessionsStore } from '@renderer/stores/sessions'
 
 const NAV: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: 'hosts', label: 'Hosts', icon: Server },
@@ -32,6 +37,7 @@ function App(): React.JSX.Element {
 
 function Workspace(): React.JSX.Element {
   const { section, setSection, theme, toggleTheme } = useUiStore()
+  const { tabs, active, setActive } = useSessionsStore()
   const [info, setInfo] = useState<AppInfo | null>(null)
 
   useEffect(() => {
@@ -48,10 +54,15 @@ function Workspace(): React.JSX.Element {
           {NAV.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              onClick={() => setSection(id)}
+              onClick={() => {
+                setSection(id)
+                setActive('home')
+              }}
               className={cn(
                 'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                section === id && 'bg-accent font-medium text-accent-foreground'
+                section === id &&
+                  active === 'home' &&
+                  'bg-accent font-medium text-accent-foreground'
               )}
             >
               <Icon className="size-4" />
@@ -75,11 +86,9 @@ function Workspace(): React.JSX.Element {
         </Button>
       </aside>
 
-      <main className="flex flex-1 flex-col">
-        <header className="flex h-12 items-center border-b px-4 text-sm font-medium">
-          {current?.label}
-        </header>
-        <section className="min-h-0 flex-1">
+      <main className="flex min-w-0 flex-1 flex-col">
+        <TabBar homeLabel={current?.label ?? 'Home'} />
+        <section className={cn('min-h-0 flex-1', active !== 'home' && 'hidden')}>
           {section === 'hosts' ? (
             <HostsView />
           ) : (
@@ -88,6 +97,18 @@ function Workspace(): React.JSX.Element {
             </div>
           )}
         </section>
+        {/* Terminal tetap ter-mount saat tab lain aktif agar buffer & scrollback tidak hilang. */}
+        {tabs.map((t) => (
+          <section
+            key={t.id}
+            className={cn('min-h-0 flex-1', active !== t.id && 'hidden')}
+            aria-hidden={active !== t.id}
+          >
+            <TerminalView tab={t} active={active === t.id} />
+          </section>
+        ))}
+        <HostKeyDialog />
+        <PasswordPromptDialog />
         <footer className="border-t px-4 py-1.5 text-xs text-muted-foreground">
           {info
             ? `${info.name} ${info.version} · Electron ${info.versions.electron} · Node ${info.versions.node}`

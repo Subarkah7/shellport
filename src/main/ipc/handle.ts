@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import type { z } from 'zod'
 import type { IpcChannel } from '../../shared/ipc'
 
@@ -14,10 +14,10 @@ export interface HandleOptions {
 export function handle<S extends z.ZodType, R>(
   channel: IpcChannel,
   schema: S,
-  handler: (input: z.infer<S>) => R | Promise<R>,
+  handler: (input: z.infer<S>, event: IpcMainInvokeEvent) => R | Promise<R>,
   options: HandleOptions = {}
 ): void {
-  ipcMain.handle(channel, async (_event, raw: unknown) => {
+  ipcMain.handle(channel, async (event, raw: unknown) => {
     if (options.guard && !options.guard()) {
       throw new Error(`Access denied for ${channel}`)
     }
@@ -25,6 +25,6 @@ export function handle<S extends z.ZodType, R>(
     if (!parsed.success) {
       throw new Error(`Invalid payload for ${channel}`)
     }
-    return handler(parsed.data)
+    return handler(parsed.data, event)
   })
 }

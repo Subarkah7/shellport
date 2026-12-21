@@ -7,6 +7,10 @@ import { openDatabase, type DbHandle } from './db/client'
 import { HostsRepo } from './db/hosts-repo'
 import { getSetting, SettingKeys } from './db/settings'
 import { registerIpc } from './ipc'
+import { SessionBridge } from './ipc/session'
+import { HostKeyVerifier, KnownHostsRepo } from './ssh/hostkey'
+import { SessionManager } from './ssh/session-manager'
+import { resolveTarget } from './ssh/target'
 import { buildAppMenu } from './menu'
 import { AutoLock, DEFAULT_AUTO_LOCK_MINUTES } from './vault/auto-lock'
 import { Vault } from './vault/vault'
@@ -42,7 +46,7 @@ function createWindow(): void {
 
   // Link eksternal dibuka di browser sistem, bukan di jendela app.
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    if (details.url.startsWith('https://')) void shell.openExternal(details.url)
+    if (/^https?:\/\//.test(details.url)) void shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
@@ -85,8 +89,24 @@ void app.whenReady().then(() => {
   powerMonitor.on('suspend', () => vault.lock())
   powerMonitor.on('lock-screen', () => vault.lock())
 
+  const hostsRepo = new HostsRepo(db, vault)
+  const sessions = new SessionBridge()
+  const hostKeys = new HostKeyVerifier(new KnownHostsRepo(db), sessions.promptHostKey)
+  sessions.attach(
+    new SessionManager({
+      events: { data: sessions.sendData, status: sessions.sendStatus },
+      resolveTarget: (hostId, password) => resolveTarget(db, vault, hostId, password),
+      verifyHostKey: (sessionId, host, port, key) => hostKeys.verify(sessionId, host, port, key),
+      onConnected: (hostId) => hostsRepo.touchConnected(hostId)
+    })
+  )
+  // Vault terkunci → semua sesi SSH ditutup (kredensial tidak boleh dipakai lagi).
+  vault.onChange((status) => {
+    if (status !== 'unlocked') sessions.closeAll()
+  })
+
   buildAppMenu({ lockNow: () => vault.lock() })
-  registerIpc({ vault, hostsRepo: new HostsRepo(db, vault) })
+  registerIpc({ vault, hostsRepo, sessions })
   createWindow()
 
   app.on('activate', () => {
@@ -94,6 +114,7 @@ void app.whenReady().then(() => {
   })
 
   app.on('will-quit', () => {
+    sessions.closeAll()
     autoLock.stop()
     vault.lock()
     dbHandle?.close()

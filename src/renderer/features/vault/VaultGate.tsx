@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { useHostsStore } from '@renderer/stores/hosts'
+import { useSessionsStore } from '@renderer/stores/sessions'
 import { subscribeVault, useVaultStore } from '@renderer/stores/vault'
 import { SetupScreen } from './SetupScreen'
 import { UnlockScreen } from './UnlockScreen'
@@ -14,6 +15,7 @@ export function VaultGate({ children }: { children: ReactNode }): React.JSX.Elem
   useEffect(() => {
     if (status !== 'unlocked') {
       useHostsStore.setState({ hosts: [], groups: [], keys: [], loaded: false })
+      useSessionsStore.getState().closeAllLocal()
     }
   }, [status])
 

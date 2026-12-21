@@ -26,6 +26,7 @@ import {
 import { Input } from '@renderer/components/ui/input'
 import { cn } from '@renderer/lib/utils'
 import { useHostsStore, type GroupFilter } from '@renderer/stores/hosts'
+import { connectHost } from '@renderer/features/terminal/connect'
 import { HostFormDialog } from './HostFormDialog'
 
 const DRAG_TYPE = 'application/x-shellport-host'
@@ -389,8 +390,9 @@ function HostItem({
             e.dataTransfer.effectAllowed = 'move'
           }}
           tabIndex={0}
+          onDoubleClick={() => connectHost(host)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') onEdit()
+            if (e.key === 'Enter') connectHost(host)
           }}
           className={cn(
             'flex cursor-default items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -419,10 +421,12 @@ function HostItem({
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-48">
-        <ContextMenuItem onSelect={onEdit}>
-          Edit
+        <ContextMenuItem onSelect={() => connectHost(host)}>
+          Connect
           <ContextMenuShortcut>↵</ContextMenuShortcut>
         </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onSelect={onEdit}>Edit</ContextMenuItem>
         <ContextMenuItem onSelect={onDuplicate}>Duplicate</ContextMenuItem>
         <ContextMenuItem disabled>Open SFTP</ContextMenuItem>
         <ContextMenuSeparator />
