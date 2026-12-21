@@ -50,7 +50,6 @@ linux:
     - deb
   category: Development
   synopsis: SSH client desktop
-  # TODO: ganti dengan kontak maintainer sungguhan sebelum rilis publik.
-  maintainer: Shellport Developers <shellport@example.com>
+  maintainer: Shellport Developers <subarkaharif67@gmail.com>
 deb:
   depends: ['libnss3', 'libsecret-1-0']

@@ -5,7 +5,7 @@
   "main": "./out/main/index.js",
   "author": {
     "name": "Shellport Developers",
-    "email": "shellport@example.com"
+    "email": "subarkaharif67@gmail.com"
   },
   "scripts": {
     "format": "prettier --write .",
@@ -80,6 +80,10 @@
     "vitest": "^5.1.2"
   },
   "private": true,
-  "homepage": "https://example.com/shellport",
-  "license": "UNLICENSED"
+  "homepage": "https://github.com/Subarkah7/shellport",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Subarkah7/shellport.git"
+  }
 }

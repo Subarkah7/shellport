@@ -3,6 +3,8 @@ name: build
 on:
   push:
     branches: [main]
+    # Push tag versi (mis. v0.1.0) → test, build 4 target, lalu draft GitHub Release.
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -93,3 +95,55 @@ jobs:
             dist/*.AppImage
             dist/*.deb
           if-no-files-found: error
+
+  release:
+    name: Draft GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # Hanya job ini yang boleh menulis (membuat release).
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check tag matches package.json version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::Tag v$TAG tidak sama dengan versi package.json ($PKG)"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: release
+        run: |
+          ls -la
+          sha256sum *.dmg *.exe *.AppImage *.deb > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME}" '
+            $0 == v { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md | sed "s/<versi>/${GITHUB_REF_NAME#v}/g" > notes.md
+          test -s notes.md || { echo "::error::Tidak ada bagian ${GITHUB_REF_NAME} di CHANGELOG.md"; exit 1; }
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --draft \
+            --title "Shellport $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            release/*.dmg release/*.exe release/*.AppImage release/*.deb release/SHA256SUMS.txt
