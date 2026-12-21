@@ -9,7 +9,7 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,vitest.config.ts,components.json}'
-  - '!{docs/*,tests/*,CLAUDE.md}'
+  - '!{docs/*,tests/*,CLAUDE.md,drizzle.config.ts}'
 asarUnpack:
   - resources/**
 win:

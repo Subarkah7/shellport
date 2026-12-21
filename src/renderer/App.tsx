@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { KeyRound, Moon, Network, Server, Settings, SquareCode, Sun } from 'lucide-react'
+import { KeyRound, Lock, Moon, Network, Server, Settings, SquareCode, Sun } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { AppInfo } from '@shared/ipc'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/utils'
 import { useUiStore, type Section } from '@renderer/stores/ui'
+import { VaultGate } from '@renderer/features/vault/VaultGate'
 
 const NAV: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: 'hosts', label: 'Hosts', icon: Server },
@@ -15,16 +16,26 @@ const NAV: { id: Section; label: string; icon: LucideIcon }[] = [
 ]
 
 function App(): React.JSX.Element {
+  const theme = useUiStore((s) => s.theme)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
+
+  return (
+    <VaultGate>
+      <Workspace />
+    </VaultGate>
+  )
+}
+
+function Workspace(): React.JSX.Element {
   const { section, setSection, theme, toggleTheme } = useUiStore()
   const [info, setInfo] = useState<AppInfo | null>(null)
 
   useEffect(() => {
     void window.api.app.info().then(setInfo)
   }, [])
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-  }, [theme])
 
   const current = NAV.find((n) => n.id === section)
 
@@ -47,6 +58,16 @@ function App(): React.JSX.Element {
             </button>
           ))}
         </nav>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => void window.api.vault.lock()}
+          className="justify-start"
+          title="Lock now (Cmd/Ctrl+Shift+L)"
+        >
+          <Lock />
+          Lock now
+        </Button>
         <Button variant="ghost" size="sm" onClick={toggleTheme} className="justify-start">
           {theme === 'dark' ? <Sun /> : <Moon />}
           {theme === 'dark' ? 'Light mode' : 'Dark mode'}

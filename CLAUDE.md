@@ -26,3 +26,9 @@
 - Preload hanya boleh import `electron`, `src/shared/channels.ts`, dan `import type` dari `src/shared` (preload berjalan di sandbox; jangan bawa zod/paket npm ke preload).
 - Komponen shadcn ditaruh di `src/renderer/components/ui` (lihat components.json).
 - Unit test di `tests/unit/**/*.test.ts` (Vitest).
+- Database: ubah skema di `src/main/db/schema.ts`, lalu `npm run db:generate -- --name <nama>`
+  untuk membuat migrasi di `drizzle/` (ikut di-commit dan di-package). Migrasi dijalankan otomatis saat app start.
+- Rahasia disimpan lewat `vault.encrypt()` / `vault.decrypt()` (kolom `*_enc`); handler IPC yang
+  butuh rahasia harus menolak bila `vault.isUnlocked()` false.
+- Test DB pakai `memoryDb()` dan `FAST_ARGON2` dari `tests/helpers/db.ts`.
+- Env `SHELLPORT_USER_DATA=<dir>` mengganti folder data app (untuk test E2E; jangan sentuh data asli).

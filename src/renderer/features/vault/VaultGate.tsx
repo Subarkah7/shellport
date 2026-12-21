@@ -1,0 +1,16 @@
+import { useEffect, type ReactNode } from 'react'
+import { subscribeVault, useVaultStore } from '@renderer/stores/vault'
+import { SetupScreen } from './SetupScreen'
+import { UnlockScreen } from './UnlockScreen'
+
+/** Hanya merender `children` saat vault terbuka. */
+export function VaultGate({ children }: { children: ReactNode }): React.JSX.Element | null {
+  const status = useVaultStore((s) => s.status)
+
+  useEffect(() => subscribeVault(), [])
+
+  if (status === null) return null
+  if (status === 'uninitialized') return <SetupScreen />
+  if (status === 'locked') return <UnlockScreen />
+  return <>{children}</>
+}

@@ -1,0 +1,59 @@
+import { useState, type FormEvent } from 'react'
+import { Button } from '@renderer/components/ui/button'
+import { Input } from '@renderer/components/ui/input'
+import { Label } from '@renderer/components/ui/label'
+import { VaultCard } from './VaultCard'
+
+export function UnlockScreen(): React.JSX.Element {
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: FormEvent): Promise<void> {
+    e.preventDefault()
+    if (!password) return
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await window.api.vault.unlock({ password })
+      if (!result.ok) {
+        setError('Master password salah.')
+        setPassword('')
+      }
+    } catch {
+      setError('Gagal membuka vault. Coba lagi.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <VaultCard
+      title="Vault terkunci"
+      description="Masukkan master password untuk membuka Shellport."
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="password">Master password</Label>
+          <Input
+            id="password"
+            type="password"
+            autoFocus
+            autoComplete="current-password"
+            aria-invalid={error ? true : undefined}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" disabled={busy || !password}>
+          {busy ? 'Membuka…' : 'Buka vault'}
+        </Button>
+      </form>
+    </VaultCard>
+  )
+}

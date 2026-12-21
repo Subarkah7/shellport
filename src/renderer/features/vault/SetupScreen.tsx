@@ -1,0 +1,76 @@
+import { useState, type FormEvent } from 'react'
+import { MASTER_PASSWORD_MIN } from '@shared/vault'
+import { Button } from '@renderer/components/ui/button'
+import { Input } from '@renderer/components/ui/input'
+import { Label } from '@renderer/components/ui/label'
+import { VaultCard } from './VaultCard'
+
+export function SetupScreen(): React.JSX.Element {
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: FormEvent): Promise<void> {
+    e.preventDefault()
+    if (password.length < MASTER_PASSWORD_MIN) {
+      setError(`Master password minimal ${MASTER_PASSWORD_MIN} karakter.`)
+      return
+    }
+    if (password !== confirm) {
+      setError('Konfirmasi password tidak sama.')
+      return
+    }
+    setError(null)
+    setBusy(true)
+    try {
+      // Status berubah ke 'unlocked' lewat event vault:changed.
+      await window.api.vault.setup({ password })
+    } catch {
+      setError('Gagal membuat vault. Coba lagi.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <VaultCard
+      title="Buat master password"
+      description="Master password mengenkripsi semua password dan SSH key yang kamu simpan di Shellport."
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="password">Master password</Label>
+          <Input
+            id="password"
+            type="password"
+            autoFocus
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="confirm">Ulangi master password</Label>
+          <Input
+            id="confirm"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <p className="rounded-md bg-accent px-3 py-2 text-xs text-muted-foreground">
+          Simpan password ini baik-baik. Jika lupa, data di vault <b>tidak bisa dipulihkan</b>.
+        </p>
+        <Button type="submit" disabled={busy}>
+          {busy ? 'Membuat vault…' : 'Buat vault'}
+        </Button>
+      </form>
+    </VaultCard>
+  )
+}

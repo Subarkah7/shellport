@@ -1,8 +1,21 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, BrowserWindow, powerMonitor } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { IpcEvents } from '../shared/channels'
+import { openDatabase, type DbHandle } from './db/client'
+import { getSetting, SettingKeys } from './db/settings'
 import { registerIpc } from './ipc'
+import { buildAppMenu } from './menu'
+import { AutoLock, DEFAULT_AUTO_LOCK_MINUTES } from './vault/auto-lock'
+import { Vault } from './vault/vault'
+
+let dbHandle: DbHandle | null = null
+
+// Override folder data (dipakai test E2E agar tidak menyentuh data asli pengguna).
+if (process.env['SHELLPORT_USER_DATA']) {
+  app.setPath('userData', process.env['SHELLPORT_USER_DATA'])
+}
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -47,11 +60,42 @@ void app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  registerIpc()
+  dbHandle = openDatabase(
+    join(app.getPath('userData'), 'shellport.db'),
+    join(app.getAppPath(), 'drizzle')
+  )
+  const { db } = dbHandle
+  const vault = new Vault(db)
+
+  // Beri tahu semua jendela saat status vault berubah (unlock, lock manual, auto-lock).
+  vault.onChange((status) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(IpcEvents.vaultChanged, status)
+    }
+  })
+
+  const autoLock = new AutoLock({
+    getIdleSeconds: () => powerMonitor.getSystemIdleTime(),
+    getTimeoutMinutes: () => getSetting(db, SettingKeys.autoLockMinutes, DEFAULT_AUTO_LOCK_MINUTES),
+    isUnlocked: () => vault.isUnlocked(),
+    lock: () => vault.lock()
+  })
+  autoLock.start()
+  powerMonitor.on('suspend', () => vault.lock())
+  powerMonitor.on('lock-screen', () => vault.lock())
+
+  buildAppMenu({ lockNow: () => vault.lock() })
+  registerIpc({ vault })
   createWindow()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+
+  app.on('will-quit', () => {
+    autoLock.stop()
+    vault.lock()
+    dbHandle?.close()
   })
 })
 
