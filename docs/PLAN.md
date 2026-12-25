@@ -205,6 +205,19 @@ MVP dibagi menjadi 9 milestone berurutan; setiap milestone menghasilkan app yang
 
 **Setelah MVP (fase 2+):** import `~/.ssh/config`, sync terenkripsi end-to-end dengan backend, team vault, mobile app (React Native), auto-update, Mosh/serial.
 
+**Fase 2 (selesai):** import `~/.ssh/config` & CSV, export/import vault terenkripsi.
+
+**Fase 3 — rincian dan AC di `docs/SYNC-PLAN.md`:**
+
+10. **M9 — Auto-update.** `electron-updater` + GitHub Releases; macOS hanya notifikasi sampai ada code signing.
+11. **M10 — Vault v2.** Key wrapping, recovery key, ganti master password, migrasi v1.
+12. **M11 — Mesin sync (client).** `updated_at` + tombstone di semua tabel, record terenkripsi, merge, diuji dengan server palsu.
+13. **M12 — Server sync.** `server/` (Fastify + Postgres), akun zero-knowledge, perangkat, API record, penegakan batas.
+14. **M13 — Akun & sync di app.** UI akun, tautkan vault, sync latar belakang, kelola perangkat, recovery.
+15. **M14 — Paket, trial, pembayaran.** Paket & batas diatur admin, trial, webhook pembayaran, halaman admin.
+
+Sesudahnya: team vault, mobile app, 2FA akun, Mosh/serial.
+
 ## Testing dan lingkungan uji
 
 Uji SSH dilakukan terhadap server lokal di Docker, sehingga tidak perlu server sungguhan.
@@ -228,7 +241,7 @@ Uji SSH dilakukan terhadap server lokal di Docker, sehingga tidak perlu server s
 | Output terminal besar membuat UI lag | UX buruk | Batching IPC, addon WebGL xterm, batasi scrollback (default 10.000 baris) |
 | Kebocoran kredensial ke renderer/log | Keamanan | Rahasia hanya di main, redaksi logger, review khusus di M1 dan M3 |
 | Kompatibilitas algoritma server lama | Gagal connect | Expose opsi algoritma `ssh2` di pengaturan host lanjutan |
-| Kehilangan master password | Data tidak bisa dipulihkan | Peringatan jelas saat setup; fitur export terenkripsi di fase 2 |
+| Kehilangan master password | Data tidak bisa dipulihkan | Peringatan jelas saat setup; export terenkripsi (fase 2); recovery key di vault v2 (M10) |
 
 ## Instruksi untuk Claude Code
 
