@@ -106,5 +106,14 @@
   Recovery key dibuat & dipasang di main (draft → konfirmasi satu grup); renderer hanya menampilkan,
   file ditulis main (env `SHELLPORT_TEST_RECOVERY_FILE` untuk test). Helper E2E `setupVault()`
   menyelesaikan langkah recovery key dan mengembalikan key-nya; vault manual → `confirmRecoveryKey()`.
+- Sync (M11): engine di `src/main/sync/` (tanpa Electron/jaringan; transport di-inject), kontrak di
+  `src/shared/sync.ts`. Outbox `sync_changes` & `updated_at` diisi TRIGGER SQLite (`drizzle/0003_*.sql`),
+  bukan kode repo — jalur tulis baru otomatis tercatat. Kolom yang ditambah ke tabel ber-trigger: cek
+  daftar `UPDATE OF` di trigger (kolom khusus perangkat seperti `last_connected_at` sengaja tidak memicu).
+  Engine menerapkan record dengan baris `sync_applying` (type,key) → entitas itu tidak dicatat, tapi
+  efek turunannya (cascade/SET NULL) tetap dicatat & dikirim. Test: `tests/helpers/sync.ts`
+  (`FakeSyncServer`, `makeDevice`); uji stres `SYNC_FUZZ_SEEDS=400 npx vitest run tests/unit/sync-engine.test.ts`.
+- SQLite: `ALTER TABLE ADD COLUMN` dengan default ekspresi gagal di tabel berisi data → pakai default
+  konstan + `$defaultFn`, dan uji migrasi pada DB yang sudah berisi baris.
 - Rilis: feed `latest*.yml` ikut diunggah ke draft release; updater baru melihatnya setelah release
   di-*publish*. macOS arm64/x64 dibangun terpisah → `latest-mac.yml` digabung `scripts/merge-latest-mac.ts`.

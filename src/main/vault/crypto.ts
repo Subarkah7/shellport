@@ -36,11 +36,15 @@ export async function deriveKey(
   })
 }
 
-/** AES-256-GCM → `v1:<iv_b64>:<tag_b64>:<cipher_b64>`. */
-export function encrypt(key: Buffer, plaintext: string): string {
+/**
+ * AES-256-GCM → `v1:<iv_b64>:<tag_b64>:<cipher_b64>`.
+ * `aad` (opsional) diautentikasi tapi tidak dienkripsi; decrypt wajib memakai aad yang sama.
+ */
+export function encrypt(key: Buffer, plaintext: string, aad?: string): string {
   assertKey(key)
   const iv = randomBytes(IV_LENGTH)
   const cipher = createCipheriv('aes-256-gcm', key, iv)
+  if (aad !== undefined) cipher.setAAD(Buffer.from(aad, 'utf8'))
   const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()])
   const tag = cipher.getAuthTag()
   return [
@@ -52,7 +56,7 @@ export function encrypt(key: Buffer, plaintext: string): string {
 }
 
 /** Kebalikan `encrypt`. Melempar error jika kunci salah atau data dimodifikasi. */
-export function decrypt(key: Buffer, payload: string): string {
+export function decrypt(key: Buffer, payload: string, aad?: string): string {
   assertKey(key)
   const parts = payload.split(':')
   if (parts.length !== 4 || parts[0] !== FORMAT_VERSION) {
@@ -66,6 +70,7 @@ export function decrypt(key: Buffer, payload: string): string {
   }
   const decipher = createDecipheriv('aes-256-gcm', key, iv, { authTagLength: TAG_LENGTH })
   decipher.setAuthTag(tag)
+  if (aad !== undefined) decipher.setAAD(Buffer.from(aad, 'utf8'))
   return Buffer.concat([
     decipher.update(Buffer.from(dataB64, 'base64')),
     decipher.final()

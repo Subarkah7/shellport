@@ -25,7 +25,13 @@ describe('database', () => {
         'settings',
         'snippets',
         'ssh_keys',
-        'vault_meta'
+        'vault_meta',
+        // Sync (M11, docs/SYNC-PLAN.md)
+        'sync_applying',
+        'sync_changes',
+        'sync_conflicts',
+        'sync_records',
+        'sync_state'
       ].sort()
     )
   })

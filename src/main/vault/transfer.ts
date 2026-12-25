@@ -62,6 +62,8 @@ const PayloadSchema = z.object({
         fingerprint: z.string().max(200),
         privateKey: z.string().max(64 * 1024),
         passphrase: z.string().max(1024).nullable(),
+        /** false = key "lokal saja" (tidak ikut sync akun). Tidak ada di file lama → true. */
+        syncEnabled: z.boolean().default(true),
         createdAt: ts
       })
     ),
@@ -172,7 +174,12 @@ export function collectPayload(
         .select()
         .from(hosts)
         .all()
-        .map(({ passwordEnc, ...h }) => ({ ...h, password: dec(passwordEnc) })),
+        // pending_refs = status sync khusus perangkat ini, tidak ikut export.
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- membuang field dari objek
+        .map(({ passwordEnc, pendingRefs: _pending, ...h }) => ({
+          ...h,
+          password: dec(passwordEnc)
+        })),
       knownHosts: db.select().from(knownHosts).all(),
       forwards: db.select().from(portForwards).all(),
       snippets: db.select().from(snippets).all(),
@@ -386,6 +393,7 @@ export function applyImport(
         fingerprint: k.fingerprint,
         privateKeyEnc: vault.encrypt(k.privateKey),
         passphraseEnc: enc(k.passphrase),
+        syncEnabled: k.syncEnabled,
         createdAt: k.createdAt
       }
       tx.insert(sshKeys)

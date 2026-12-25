@@ -215,6 +215,23 @@ describe('vault export/import', () => {
     expect(readAppSettings(macmini.h.db).terminal.theme).toBe('shellport-dark')
   })
 
+  it('membawa pilihan "key lokal saja" (sync_enabled) dan menganggap file lama = true', async () => {
+    const k = macbook.keys.import('pribadi', KEY_PLAIN)
+    macbook.h.db.update(sshKeys).set({ syncEnabled: false }).where(eq(sshKeys.id, k.id)).run()
+    const payload = await decryptExport(await exportFrom(macbook), EXPORT_PW)
+    expect(payload.data.keys[0]?.syncEnabled).toBe(false)
+    applyImport(macmini.h.db, macmini.vault, payload, false)
+    expect(macmini.h.db.select().from(sshKeys).get()?.syncEnabled).toBe(false)
+
+    // File dari versi sebelum M11 tidak punya field ini → dianggap ikut sync.
+    const legacy = structuredClone(payload) as unknown as {
+      data: { keys: Record<string, unknown>[] }
+    }
+    delete legacy.data.keys[0]!['syncEnabled']
+    const file = await encryptExport(legacy as unknown as typeof payload, EXPORT_PW, FAST_ARGON2)
+    expect((await decryptExport(file, EXPORT_PW)).data.keys[0]?.syncEnabled).toBe(true)
+  })
+
   it('reuses a key that already exists locally (same fingerprint, different id)', async () => {
     const { bastionId } = seed(macbook)
     const local = macmini.keys.import('kunci lokal', KEY_PLAIN)

@@ -15,6 +15,20 @@
       "when": 1798186337460,
       "tag": "0001_vault_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798187578203,
+      "tag": "0002_sync_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798187578773,
+      "tag": "0003_sync_triggers",
+      "breakpoints": true
     }
   ]
 }

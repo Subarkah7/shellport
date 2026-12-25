@@ -143,10 +143,18 @@ SyncRecord {
 - Settings tidak di-sync (bersifat per perangkat).
 
 **Perubahan DB lokal:**
-- Kolom `updated_at` untuk semua tabel yang di-sync (sekarang baru ada di `hosts`).
-- Tabel `sync_changes` (entity type, id, op, changed_at): diisi oleh repository dalam transaksi
-  yang sama dengan perubahan data. Hapus = tombstone di sini, bukan hilang tanpa jejak.
-- Tabel `sync_state` (cursor rev terakhir, waktu sync terakhir, status).
+- Kolom `updated_at` (epoch ms) untuk semua tabel yang di-sync.
+- Tabel `sync_changes` (entity type, key, op, changed_at): diisi oleh **trigger SQLite** dalam
+  transaksi yang sama dengan perubahan data — semua jalur tulis (repo, import, export/import vault,
+  verifikasi host key) otomatis tercatat. Hapus = tombstone di sini, bukan hilang tanpa jejak.
+- Tabel `sync_records` (rev server terakhir per record → baseRev), `sync_state` (cursor),
+  `sync_conflicts` (versi kalah, terenkripsi kunci vault lokal, 30 hari), `sync_applying`.
+- Saat engine menerapkan record dari server, record itu tidak dicatat ulang, tetapi efek turunannya
+  (forward ikut terhapus bersama host, referensi dikosongkan karena key/grup dihapus) **dicatat dan
+  dikirim** agar isi server selalu sama dengan isi perangkat (ditemukan lewat uji konvergensi acak).
+- Referensi host ke entitas yang belum pernah tiba (mis. key "lokal saja" di perangkat lain)
+  disimpan di `hosts.pending_refs` dan disambungkan otomatis saat entitasnya tiba; referensi ke
+  entitas yang sudah dihapus (tombstone) dikosongkan.
 - Mesin sync (serialize → encrypt → push/pull → merge) ditulis tanpa Electron di `src/main/sync/`,
   diuji terhadap server palsu in-memory.
 
@@ -165,15 +173,16 @@ SyncRecord {
 | Record sama diubah di dua perangkat | `updatedAt` terbaru menang per record; versi yang kalah disimpan di "Riwayat konflik" 30 hari agar bisa dipulihkan |
 | Hapus vs ubah | Ubah yang lebih baru dari tombstone menang (record hidup lagi); selain itu hapus menang |
 | Known host fingerprint berbeda | **Tidak pernah ditimpa otomatis** (sama seperti import); tampil sebagai peringatan |
-| Host/key duplikat (alamat atau fingerprint sama, id beda) | Sama seperti aturan import: digabung ke yang sudah ada, referensi diarahkan ulang |
+| Host/key duplikat (alamat atau fingerprint sama, id beda) | Bila entitas lokal **belum pernah di-sync**: digabung ke id dari server, referensi diarahkan ulang. Entitas yang sudah di-sync dianggap berbeda (id = identitas) |
+| Seri waktu (`updatedAt` sama) | Tombstone menang; selain itu isi kanonik terbesar menang (hasil sama di semua perangkat) |
 | Referensi ke record yang belum tiba (mis. host → key) | Ditunda sampai record tujuan tiba; foreign key dicek setelah satu batch pull selesai |
 
 **AC M11:**
-- [ ] Semua tabel yang di-sync punya `updated_at` dan setiap perubahan tercatat di `sync_changes` (diuji per repository).
-- [ ] Dua "perangkat" simulasi (dua DB in-memory + server palsu) konvergen setelah perubahan, hapus, dan konflik acak (property test).
-- [ ] Known host dengan fingerprint berbeda tidak pernah tertimpa lewat sync.
-- [ ] Blob yang diubah satu byte ditolak (GCM) dan tidak merusak DB lokal.
-- [ ] Tidak ada nilai rahasia di log maupun di field plaintext record (diuji).
+- [x] Semua tabel yang di-sync punya `updated_at` dan setiap perubahan tercatat di `sync_changes` (diuji per repository).
+- [x] Dua "perangkat" simulasi (dua DB in-memory + server palsu) konvergen setelah perubahan, hapus, dan konflik acak (property test; 3 perangkat, 25 seed default, diuji 400 seed).
+- [x] Known host dengan fingerprint berbeda tidak pernah tertimpa lewat sync.
+- [x] Blob yang diubah satu byte ditolak (GCM) dan tidak merusak DB lokal.
+- [x] Tidak ada nilai rahasia di log maupun di field plaintext record (diuji).
 
 ## M12 — Server sync
 

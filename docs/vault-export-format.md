@@ -31,6 +31,9 @@ JSON dengan header plaintext (tanpa metadata isi — jumlah host pun tidak terli
   data: { groups[], keys[], hosts[], knownHosts[], forwards[], snippets[], settings | null } }
 ```
 
+`keys[].syncEnabled` (sejak M11; tidak ada = `true`) menandai key "lokal saja" yang tidak ikut sync akun.
+Data status sync per perangkat (`pending_refs`, tabel `sync_*`) tidak ikut export.
+
 Rahasia (`hosts[].password`, `keys[].privateKey`, `keys[].passphrase`) berupa plaintext **hanya di
 dalam ciphertext**; saat import langsung dienkripsi ulang dengan kunci vault perangkat tujuan.
 Semua entitas memakai **id UUID yang sama di semua perangkat** — inilah kunci untuk sync.
