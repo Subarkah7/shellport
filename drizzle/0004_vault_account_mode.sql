@@ -1,0 +1,1 @@
+ALTER TABLE `vault_meta` ADD `mode` text DEFAULT 'local' NOT NULL;

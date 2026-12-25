@@ -12,6 +12,17 @@ import {
   generateSalt
 } from './crypto'
 import { recoveryKek } from './recovery-key'
+import { reencryptAll } from './reencrypt'
+import { derivePasswordKeys, unwrapAk } from '../account/account-crypto'
+import type { KdfParams } from '../../shared/account'
+
+/** Bagian akun yang disimpan di vault_meta saat mode `account`. */
+export interface AccountWrap {
+  salt: string
+  kdf: KdfParams
+  wrappedAk: string
+  wrappedAkRecovery?: string
+}
 
 const META_ID = 1
 const VAULT_VERSION = 2
@@ -52,6 +63,7 @@ export class Vault {
     if (!meta) return null
     return {
       version: meta.version,
+      mode: meta.mode,
       hasRecoveryKey: meta.version >= 2 && meta.dekWrappedRec !== null,
       recoveryCreatedAt: meta.recoveryCreatedAt
     }
@@ -83,6 +95,12 @@ export class Vault {
   async unlock(password: string): Promise<boolean> {
     const meta = this.readMeta()
     if (!meta) throw new Error('Vault not initialized')
+    if (meta.mode === 'account') {
+      const ak = await this.unwrapAccount(meta, password)
+      if (!ak) return false
+      this.setKey(ak)
+      return true
+    }
     const dek = meta.version >= 2 ? await this.unwrapPassword(meta, password) : null
     const key = dek ?? (meta.version < 2 ? await this.unlockV1(meta, password) : null)
     if (!key) return false
@@ -95,6 +113,8 @@ export class Vault {
   async changePassword(current: string, next: string): Promise<boolean> {
     const dek = this.requireKey()
     const meta = this.requireMeta()
+    if (meta.mode === 'account')
+      throw new Error('Account vault: change the password via the account')
     const check = await this.unwrapPassword(meta, current)
     if (!check || !timingSafeEqual(check, dek)) {
       check?.fill(0)
@@ -109,7 +129,8 @@ export class Vault {
   /** Pasang recovery key baru (menggantikan yang lama). Vault harus terbuka. */
   setRecoveryKey(entropy: Buffer, now = Date.now()): void {
     const dek = this.requireKey()
-    this.requireMeta()
+    if (this.requireMeta().mode === 'account')
+      throw new Error('Account vault: use the account recovery key')
     const kek = recoveryKek(entropy)
     try {
       this.db
@@ -129,7 +150,7 @@ export class Vault {
   async recover(entropy: Buffer, newPassword: string): Promise<boolean> {
     const meta = this.readMeta()
     if (!meta) throw new Error('Vault not initialized')
-    if (meta.version < 2 || !meta.dekWrappedRec) return false
+    if (meta.version < 2 || !meta.dekWrappedRec || meta.mode === 'account') return false
     const kek = recoveryKek(entropy)
     const dek = unwrapKey(kek, meta.dekWrappedRec)
     kek.fill(0)
@@ -141,6 +162,82 @@ export class Vault {
     this.db.update(vaultMeta).set(wrapped).where(eq(vaultMeta.id, META_ID)).run()
     this.setKey(dek)
     return true
+  }
+
+  // ── Mode akun (M13) ────────────────────────────────────────────────────────
+
+  /** Vault baru langsung dari akun (perangkat baru, belum ada vault lokal). */
+  createAccountVault(ak: Buffer, wrap: AccountWrap, now = Date.now()): void {
+    if (this.readMeta()) throw new Error('Vault already initialized')
+    this.db
+      .insert(vaultMeta)
+      .values({ id: META_ID, version: VAULT_VERSION, ...this.accountColumns(ak, wrap, now) })
+      .run()
+    this.setKey(Buffer.from(ak))
+  }
+
+  /**
+   * Tautkan vault lokal yang terbuka ke akun: semua kolom rahasia dienkripsi ulang dari DEK lama
+   * ke AK dalam satu transaksi, lalu master password = password akun.
+   */
+  linkAccount(ak: Buffer, wrap: AccountWrap, now = Date.now()): void {
+    const dek = this.requireKey()
+    const next = Buffer.from(ak)
+    this.db.transaction((tx) => {
+      const txDb = tx as unknown as Db
+      if (!dek.equals(next)) reencryptAll(txDb, dek, next)
+      tx.update(vaultMeta)
+        .set(this.accountColumns(next, wrap, now))
+        .where(eq(vaultMeta.id, META_ID))
+        .run()
+    })
+    this.setKey(next)
+  }
+
+  /** Password akun berubah (di perangkat ini / lain, atau lewat recovery): perbarui pembungkus AK. */
+  updateAccountWrap(ak: Buffer, wrap: AccountWrap): void {
+    const meta = this.readMeta()
+    if (!meta || meta.mode !== 'account') throw new Error('Not an account vault')
+    if (!verifies(ak, meta.verifierEnc)) throw new Error('Account key does not match this vault')
+    this.db
+      .update(vaultMeta)
+      .set({
+        salt: wrap.salt,
+        argon2Params: kdfToArgon2(wrap.kdf),
+        dekWrappedPw: wrap.wrappedAk,
+        ...(wrap.wrappedAkRecovery
+          ? { dekWrappedRec: wrap.wrappedAkRecovery, recoveryCreatedAt: Date.now() }
+          : {})
+      })
+      .where(eq(vaultMeta.id, META_ID))
+      .run()
+    if (!this.key) this.setKey(Buffer.from(ak))
+  }
+
+  /** Lepas dari akun: AK tetap menjadi DEK, dibungkus ulang dengan password lokal (tanpa enkripsi ulang). */
+  async convertToLocal(password: string): Promise<void> {
+    const dek = this.requireKey()
+    const wrapped = await this.wrapWithPassword(dek, password)
+    this.db
+      .update(vaultMeta)
+      .set({ ...wrapped, mode: 'local', dekWrappedRec: null, recoveryCreatedAt: null })
+      .where(eq(vaultMeta.id, META_ID))
+      .run()
+  }
+
+  /** Kunci data akun untuk sync (salinan; hanya main process, hanya mode akun). */
+  accountKey(): Buffer | null {
+    if (!this.key || this.readMeta()?.mode !== 'account') return null
+    return Buffer.from(this.key)
+  }
+
+  /** Cek password akun terhadap vault lokal (tanpa jaringan). */
+  async checkAccountPassword(password: string): Promise<boolean> {
+    const meta = this.readMeta()
+    if (!meta || meta.mode !== 'account') return false
+    const ak = await this.unwrapAccount(meta, password)
+    ak?.fill(0)
+    return !!ak
   }
 
   lock(): void {
@@ -192,6 +289,41 @@ export class Vault {
     return null
   }
 
+  private accountColumns(
+    ak: Buffer,
+    wrap: AccountWrap,
+    now: number
+  ): Omit<typeof vaultMeta.$inferInsert, 'id' | 'version'> {
+    return {
+      mode: 'account',
+      salt: wrap.salt,
+      argon2Params: kdfToArgon2(wrap.kdf),
+      verifierEnc: encrypt(ak, VERIFIER_PLAINTEXT),
+      dekWrappedPw: wrap.wrappedAk,
+      dekWrappedRec: wrap.wrappedAkRecovery ?? null,
+      recoveryCreatedAt: wrap.wrappedAkRecovery ? now : null
+    }
+  }
+
+  private async unwrapAccount(meta: Meta, password: string): Promise<Buffer | null> {
+    if (!meta.dekWrappedPw) return null
+    const keys = await derivePasswordKeys(password, meta.salt, {
+      name: 'argon2id',
+      ...meta.argon2Params
+    })
+    try {
+      const ak = unwrapAk(keys.wrapKey, meta.dekWrappedPw)
+      if (verifies(ak, meta.verifierEnc)) return ak
+      ak.fill(0)
+      return null
+    } catch {
+      return null
+    } finally {
+      keys.wrapKey.fill(0)
+      keys.authKey.fill(0)
+    }
+  }
+
   private async unlockV1(meta: Meta, password: string): Promise<Buffer | null> {
     const key = await deriveKey(password, Buffer.from(meta.salt, 'base64'), meta.argon2Params)
     if (verifies(key, meta.verifierEnc)) return key
@@ -234,6 +366,10 @@ export class Vault {
     const status = this.status()
     for (const l of this.listeners) l(status)
   }
+}
+
+function kdfToArgon2(kdf: KdfParams): Argon2Params {
+  return { memoryCost: kdf.memoryCost, timeCost: kdf.timeCost, parallelism: kdf.parallelism }
 }
 
 function wrapKey(kek: Buffer, dek: Buffer): string {

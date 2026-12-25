@@ -21,6 +21,7 @@ export function SecuritySection(): React.JSX.Element {
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const has = info?.hasRecoveryKey ?? false
+  const accountMode = info?.mode === 'account'
 
   return (
     <div className="flex flex-col gap-3">
@@ -38,20 +39,24 @@ export function SecuritySection(): React.JSX.Element {
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-500" />
         )}
         <span>
-          {has
-            ? `Recovery key aktif${
-                info?.recoveryCreatedAt
-                  ? ` (dibuat ${new Date(info.recoveryCreatedAt).toLocaleDateString()})`
-                  : ''
-              }. Membuat yang baru membuat recovery key lama tidak berlaku.`
-            : 'Belum ada recovery key. Jika master password terlupa, data vault tidak bisa dipulihkan.'}
+          {accountMode
+            ? 'Vault ini tertaut ke akun sync: master password = password akun, dan recovery key akun dipakai untuk memulihkannya (atur di Akun & sync).'
+            : has
+              ? `Recovery key aktif${
+                  info?.recoveryCreatedAt
+                    ? ` (dibuat ${new Date(info.recoveryCreatedAt).toLocaleDateString()})`
+                    : ''
+                }. Membuat yang baru membuat recovery key lama tidak berlaku.`
+              : 'Belum ada recovery key. Jika master password terlupa, data vault tidak bisa dipulihkan.'}
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => setRecoveryOpen(true)}>
-          <ShieldCheck />
-          {has ? 'Buat recovery key baru' : 'Buat recovery key'}
-        </Button>
+        {!accountMode && (
+          <Button variant="outline" size="sm" onClick={() => setRecoveryOpen(true)}>
+            <ShieldCheck />
+            {has ? 'Buat recovery key baru' : 'Buat recovery key'}
+          </Button>
+        )}
         <Button variant="outline" size="sm" onClick={() => setPasswordOpen(true)}>
           <KeyRound />
           Ganti master password
@@ -63,17 +68,25 @@ export function SecuritySection(): React.JSX.Element {
           <DialogHeader>
             <DialogTitle>Ganti master password</DialogTitle>
             <DialogDescription>
-              Data vault tidak dienkripsi ulang; recovery key tetap berlaku.
+              {accountMode
+                ? 'Mengganti password akun (butuh koneksi). Perangkat lain perlu masuk lagi dengan password baru.'
+                : 'Data vault tidak dienkripsi ulang; recovery key tetap berlaku.'}
             </DialogDescription>
           </DialogHeader>
-          <ChangePasswordForm onDone={() => setPasswordOpen(false)} />
+          <ChangePasswordForm accountMode={accountMode} onDone={() => setPasswordOpen(false)} />
         </DialogContent>
       </Dialog>
     </div>
   )
 }
 
-function ChangePasswordForm({ onDone }: { onDone: () => void }): React.JSX.Element {
+function ChangePasswordForm({
+  onDone,
+  accountMode
+}: {
+  onDone: () => void
+  accountMode: boolean
+}): React.JSX.Element {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -93,7 +106,9 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }): React.JSX.Eleme
     setBusy(true)
     setError(null)
     try {
-      const res = await window.api.vault.changePassword({ current, next })
+      const res = await (accountMode
+        ? window.api.account.changePassword({ current, next })
+        : window.api.vault.changePassword({ current, next }))
       if (!res.ok) {
         setError(res.error)
         return

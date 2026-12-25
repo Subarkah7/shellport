@@ -19,7 +19,7 @@ import { SnippetsRepo } from './db/snippets-repo'
 import { ForwardManager } from './forward/forward-manager'
 import { broadcastForwardStatus } from './ipc/forwards'
 import { ImportService } from './import/import-service'
-import { homedir, userInfo } from 'node:os'
+import { homedir, hostname, userInfo } from 'node:os'
 import { KeysRepo } from './keys/keys-repo'
 import { HostKeyVerifier, KnownHostsRepo } from './ssh/hostkey'
 import { SessionManager } from './ssh/session-manager'
@@ -29,6 +29,7 @@ import { AutoLock, DEFAULT_AUTO_LOCK_MINUTES } from './vault/auto-lock'
 import { Vault } from './vault/vault'
 import { resolveUpdateMode } from './update/policy'
 import { UpdateService, type UpdaterLike } from './update/update-service'
+import { AccountService } from './account/account-service'
 
 let dbHandle: DbHandle | null = null
 
@@ -170,7 +171,25 @@ void app.whenReady().then(() => {
     })
   })
 
+  const broadcast = (channel: string, payload?: unknown): void => {
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, payload)
+  }
+  const account = new AccountService({
+    db,
+    vault,
+    device: { name: hostname(), platform: process.platform },
+    defaultServerUrl: process.env['SHELLPORT_SYNC_URL'] ?? '',
+    onStatus: (summary) => broadcast(IpcEvents.accountStatus, summary),
+    onDataChanged: () => broadcast(IpcEvents.syncDataChanged),
+    log: (m) => logInfo('sync', m),
+    logError: (m, err) => logError(m, err)
+  })
+  // Sync hanya berjalan selama vault terbuka (butuh kunci data).
+  vault.onChange((status) => (status === 'unlocked' ? account.start() : account.stop()))
+  app.on('browser-window-focus', () => account.onFocus())
+
   registerIpc({
+    account,
     updates,
     db,
     vault,
@@ -196,6 +215,7 @@ void app.whenReady().then(() => {
     forwards.stopAll()
     autoLock.stop()
     updates.stop()
+    account.stop()
     vault.lock()
     dbHandle?.close()
   })

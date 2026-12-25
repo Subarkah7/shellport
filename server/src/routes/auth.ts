@@ -8,6 +8,7 @@ import {
   RecoverStartSchema,
   RefreshSchema,
   RegisterSchema,
+  RotateRecoveryKeySchema,
   ResendVerificationSchema,
   VerifyEmailSchema,
   type DeviceSummary,
@@ -275,7 +276,14 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: Ctx): void {
     }
     const tokens = await createSession(db, deviceId, now)
     await audit(db, u.id, 'login', { deviceId })
-    return { ...tokens, deviceId, wrappedAk: u.wrappedAk, salt: u.salt, kdf: u.kdf }
+    return {
+      ...tokens,
+      deviceId,
+      wrappedAk: u.wrappedAk,
+      wrappedAkRecovery: u.wrappedAkRecovery,
+      salt: u.salt,
+      kdf: u.kdf
+    }
   })
 
   app.post('/auth/refresh', limited, async (req): Promise<SessionTokens> => {
@@ -383,6 +391,24 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: Ctx): void {
       }
       await audit(tx, u.id, 'recovered')
     })
+    return { ok: true }
+  })
+
+  app.post('/auth/recovery-key', { preHandler: ctx.authenticate, ...limited }, async (req) => {
+    const auth = requireAuth(req)
+    const input = parse(RotateRecoveryKeySchema, req.body)
+    const u = (await db.select().from(users).where(eq(users.id, auth.userId)))[0]
+    if (!u || !(await verifySecret(u.authHash, input.currentAuthKey))) {
+      throw new HttpError(401, 'invalid_credentials', 'Password saat ini salah.')
+    }
+    await db
+      .update(users)
+      .set({
+        wrappedAkRecovery: input.wrappedAkRecovery,
+        recoveryAuthHash: await hashSecret(input.recoveryAuth)
+      })
+      .where(eq(users.id, u.id))
+    await audit(db, u.id, 'recovery_key_rotated')
     return { ok: true }
   })
 

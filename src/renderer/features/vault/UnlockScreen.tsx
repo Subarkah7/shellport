@@ -4,6 +4,7 @@ import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
 import { useVaultStore } from '@renderer/stores/vault'
 import { RecoverScreen } from './RecoverScreen'
+import { AccountRecoverForm } from '@renderer/features/account/AccountRecoverForm'
 import { VaultCard } from './VaultCard'
 
 export function UnlockScreen(): React.JSX.Element {
@@ -12,6 +13,7 @@ export function UnlockScreen(): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [recovering, setRecovering] = useState(false)
   const hasRecoveryKey = useVaultStore((s) => s.info?.hasRecoveryKey ?? false)
+  const accountMode = useVaultStore((s) => s.info?.mode === 'account')
 
   async function onSubmit(e: FormEvent): Promise<void> {
     e.preventDefault()
@@ -31,12 +33,26 @@ export function UnlockScreen(): React.JSX.Element {
     }
   }
 
+  if (recovering && accountMode) {
+    return (
+      <VaultCard
+        title="Pulihkan akun"
+        description="Masukkan recovery key akun dan buat password baru (butuh koneksi internet)."
+      >
+        <AccountRecoverForm onBack={() => setRecovering(false)} />
+      </VaultCard>
+    )
+  }
   if (recovering) return <RecoverScreen onBack={() => setRecovering(false)} />
 
   return (
     <VaultCard
       title="Vault terkunci"
-      description="Masukkan master password untuk membuka Shellport."
+      description={
+        accountMode
+          ? 'Masukkan password akun Shellport untuk membuka vault.'
+          : 'Masukkan master password untuk membuka Shellport.'
+      }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
@@ -65,7 +81,9 @@ export function UnlockScreen(): React.JSX.Element {
             className="text-xs text-muted-foreground underline"
             onClick={() => setRecovering(true)}
           >
-            Lupa master password? Pakai recovery key
+            {accountMode
+              ? 'Lupa password akun? Pakai recovery key'
+              : 'Lupa master password? Pakai recovery key'}
           </button>
         )}
       </form>

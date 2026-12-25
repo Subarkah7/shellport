@@ -1,4 +1,15 @@
 import { z } from 'zod'
+import type {
+  AccountLoginInput,
+  AccountLoginResult,
+  AccountLogoutInput,
+  AccountRecoverInput,
+  AccountRegisterInput,
+  AccountSummary,
+  ConflictSummary,
+  DeviceSummary,
+  Entitlements
+} from './account'
 import type { ForwardInput, ForwardStatus, ForwardSummary } from './forwards'
 import type { GroupSummary, HostInput, HostSummary } from './hosts'
 import type { ImportCommitInput, ImportPreview, ImportSummary } from './import'
@@ -58,6 +69,28 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 export interface ShellportApi {
   app: {
     info: () => Promise<AppInfo>
+  }
+  account: {
+    summary: () => Promise<AccountSummary>
+    /** Daftar akun; mengembalikan recovery key akun untuk dikonfirmasi. */
+    register: (input: AccountRegisterInput) => Promise<Result<RecoveryKeyDraft>>
+    resendVerification: () => Promise<Result<null>>
+    /** Masuk & tautkan vault (atau buat vault baru dari akun di perangkat baru). */
+    login: (input: AccountLoginInput) => Promise<Result<AccountLoginResult>>
+    recover: (input: AccountRecoverInput) => Promise<Result<null>>
+    confirmRecovery: (group: string) => Promise<Result<null>>
+    saveRecovery: () => Promise<Result<string | null>>
+    rotateRecovery: (password: string) => Promise<Result<RecoveryKeyDraft>>
+    changePassword: (input: ChangePasswordInput) => Promise<Result<null>>
+    devices: () => Promise<Result<DeviceSummary[]>>
+    revokeDevice: (id: string) => Promise<Result<null>>
+    entitlements: () => Promise<Result<Entitlements>>
+    conflicts: () => Promise<ConflictSummary[]>
+    restoreConflict: (id: number) => Promise<Result<null>>
+    syncNow: () => Promise<void>
+    logout: (input: AccountLogoutInput) => Promise<Result<null>>
+    onStatus: (listener: (s: AccountSummary) => void) => () => void
+    onDataChanged: (listener: () => void) => () => void
   }
   update: {
     state: () => Promise<UpdateState>

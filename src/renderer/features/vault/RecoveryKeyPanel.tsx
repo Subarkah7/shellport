@@ -1,24 +1,36 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Copy, Save } from 'lucide-react'
+import type { Result } from '@shared/ipc'
 import type { RecoveryKeyDraft } from '@shared/vault'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
 import { useVaultStore } from '@renderer/stores/vault'
 
+/** Sumber recovery key selain vault lokal (mis. recovery key akun yang sudah dibuat di main). */
+export interface RecoveryKeySource {
+  draft: RecoveryKeyDraft
+  save: () => Promise<Result<string | null>>
+  confirm: (group: string) => Promise<Result<null>>
+}
+
 /**
  * Menampilkan recovery key baru dan meminta konfirmasi (ketik ulang satu grup).
  * Key dibuat & dipasang di main; komponen ini hanya menampilkan draft-nya.
- * Mount ulang komponen untuk memulai alur baru.
+ * Tanpa `source` = recovery key vault lokal. Mount ulang komponen untuk memulai alur baru.
  */
 export function RecoveryKeyPanel({
   onDone,
-  onCancel
+  onCancel,
+  source,
+  intro
 }: {
   onDone: () => void
   onCancel?: () => void
+  source?: RecoveryKeySource
+  intro?: string
 }): React.JSX.Element {
-  const [draft, setDraft] = useState<RecoveryKeyDraft | null>(null)
+  const [draft, setDraft] = useState<RecoveryKeyDraft | null>(source?.draft ?? null)
   const [group, setGroup] = useState('')
   const [stored, setStored] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -26,6 +38,7 @@ export function RecoveryKeyPanel({
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
+    if (source) return
     let alive = true
     window.api.vault.recovery.begin().then(
       (d) => alive && setDraft(d),
@@ -34,10 +47,10 @@ export function RecoveryKeyPanel({
     return () => {
       alive = false
     }
-  }, [])
+  }, [source])
 
   async function save(): Promise<void> {
-    const res = await window.api.vault.recovery.save()
+    const res = await (source ? source.save() : window.api.vault.recovery.save())
     if (!res.ok) setError(res.error)
     else if (res.value) {
       setNote(`Tersimpan di ${res.value}`)
@@ -56,7 +69,7 @@ export function RecoveryKeyPanel({
     setBusy(true)
     setError(null)
     try {
-      const res = await window.api.vault.recovery.confirm(group)
+      const res = await (source ? source.confirm(group) : window.api.vault.recovery.confirm(group))
       if (!res.ok) {
         setError(res.error)
         return
@@ -77,8 +90,8 @@ export function RecoveryKeyPanel({
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Recovery key adalah satu-satunya cara membuka vault jika master password terlupa. Simpan di
-        tempat aman (password manager, atau cetak). Siapa pun yang memegangnya bisa membuka vault.
+        {intro ??
+          'Recovery key adalah satu-satunya cara membuka vault jika master password terlupa. Simpan di tempat aman (password manager, atau cetak). Siapa pun yang memegangnya bisa membuka vault.'}
       </p>
       <div
         data-testid="recovery-key"

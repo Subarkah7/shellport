@@ -120,6 +120,13 @@
   `npm run test:ssh:up` (ada Postgres 127.0.0.1:5433) lalu `npm run test:server`; `npm test` tidak
   menjalankannya. Test server memakai engine M11 sungguhan lewat `httpTransport()` (app.inject).
   Drizzle app (SQLite) ≠ drizzle server (pg): jangan campur operator `eq` antar keduanya.
+- Akun & sync di app (M13): `src/main/account/account-service.ts` (tanpa Electron; diuji melawan server
+  sungguhan di `server/tests/account-service.test.ts`). Vault mode `account`: DEK = AK, unlock offline
+  dengan password akun; menautkan vault lokal = `vault.linkAccount()` (enkripsi ulang SEMUA `*_enc` lewat
+  `src/main/vault/reencrypt.ts` — kolom `*_enc` baru wajib ditambahkan di sana; test memindai skema).
+  Refresh token WAJIB single-flight (dipakai dua kali = server mencabut perangkat). Env
+  `SHELLPORT_SYNC_URL` = server default. E2E `tests/e2e/sync.spec.ts` menjalankan `server/dist/server.mjs`
+  + Postgres test; tunggu sync lewat `window.api.account.summary()`, bukan teks indikator.
 - SQLite: `ALTER TABLE ADD COLUMN` dengan default ekspresi gagal di tabel berisi data → pakai default
   konstan + `$defaultFn`, dan uji migrasi pada DB yang sudah berisi baris.
 - Rilis: feed `latest*.yml` ikut diunggah ke draft release; updater baru melihatnya setelah release

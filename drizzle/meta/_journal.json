@@ -29,6 +29,13 @@
       "when": 1798187578773,
       "tag": "0003_sync_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798189037211,
+      "tag": "0004_vault_account_mode",
+      "breakpoints": true
     }
   ]
 }

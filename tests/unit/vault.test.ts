@@ -35,7 +35,12 @@ describe('Vault', () => {
     expect(row?.version).toBe(2)
     expect(row?.dekWrappedPw).toMatch(/^v1:/)
     expect(row?.dekWrappedRec).toBeNull()
-    expect(vault.info()).toEqual({ version: 2, hasRecoveryKey: false, recoveryCreatedAt: null })
+    expect(vault.info()).toEqual({
+      version: 2,
+      mode: 'local',
+      hasRecoveryKey: false,
+      recoveryCreatedAt: null
+    })
   })
 
   it('refuses a second setup', async () => {
@@ -152,7 +157,12 @@ describe('Vault v2', () => {
     const before = seedSecrets(h, vault)
     const rk = generateRecoveryEntropy()
     vault.setRecoveryKey(rk, 1234)
-    expect(vault.info()).toEqual({ version: 2, hasRecoveryKey: true, recoveryCreatedAt: 1234 })
+    expect(vault.info()).toEqual({
+      version: 2,
+      mode: 'local',
+      hasRecoveryKey: true,
+      recoveryCreatedAt: 1234
+    })
     vault.lock()
 
     expect(await vault.recover(generateRecoveryEntropy(), 'new-password-1')).toBe(false)

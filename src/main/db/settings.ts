@@ -17,5 +17,7 @@ export function setSetting(db: Db, key: string, value: unknown): void {
 export const SettingKeys = {
   autoLockMinutes: 'vault.autoLockMinutes',
   terminal: 'terminal',
-  updateAutoCheck: 'update.autoCheck'
+  updateAutoCheck: 'update.autoCheck',
+  /** Status akun sync (M13): server, email, deviceId, refresh token terenkripsi vault. */
+  account: 'account'
 } as const

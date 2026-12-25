@@ -52,7 +52,15 @@ export function RecoveryKeyDialog({
 export function RecoveryReminder(): React.JSX.Element | null {
   const { info, onboardingRecovery, reminderDismissed, dismissReminder } = useVaultStore()
   const [creating, setCreating] = useState(false)
-  if (!info || info.hasRecoveryKey || onboardingRecovery || reminderDismissed) return null
+  if (
+    !info ||
+    info.mode === 'account' ||
+    info.hasRecoveryKey ||
+    onboardingRecovery ||
+    reminderDismissed
+  ) {
+    return null
+  }
 
   if (creating) {
     return <RecoveryKeyDialog open onOpenChange={(o) => !o && dismissReminder()} />

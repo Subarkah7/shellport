@@ -31,6 +31,9 @@ import { useSessionsStore } from '@renderer/stores/sessions'
 import { useUpdateStore } from '@renderer/stores/update'
 import { UpdateBanner, UpdateRestartDialog } from '@renderer/features/update/UpdateBanner'
 import { RecoveryReminder } from '@renderer/features/vault/RecoveryKeyDialog'
+import { SyncIndicator } from '@renderer/features/account/SyncIndicator'
+import { useAccountStore } from '@renderer/stores/account'
+import { useHostsStore } from '@renderer/stores/hosts'
 
 const NAV: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: 'hosts', label: 'Hosts', icon: Server },
@@ -72,9 +75,19 @@ function Workspace(): React.JSX.Element {
     void useSettingsStore.getState().load()
     void useForwardsStore.getState().load()
     void useUpdateStore.getState().load()
+    void useAccountStore.getState().load()
+    const offAccount = useAccountStore.getState().subscribe()
+    // Data dari perangkat lain masuk lewat sync → muat ulang daftar.
+    const offData = window.api.account.onDataChanged(() => {
+      void useHostsStore.getState().load()
+      void useForwardsStore.getState().load()
+      void useSnippetsStore.getState().load()
+    })
     const offUpdate = useUpdateStore.getState().subscribe()
     const offForwards = useForwardsStore.getState().subscribe()
     return () => {
+      offAccount()
+      offData()
       offUpdate()
       offForwards()
     }
@@ -111,6 +124,7 @@ function Workspace(): React.JSX.Element {
             </button>
           ))}
         </nav>
+        <SyncIndicator />
         <Button
           variant="ghost"
           size="sm"

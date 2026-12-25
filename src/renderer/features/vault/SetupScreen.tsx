@@ -1,12 +1,64 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { MASTER_PASSWORD_MIN } from '@shared/vault'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
 import { useVaultStore } from '@renderer/stores/vault'
 import { VaultCard } from './VaultCard'
+import { useAccountStore } from '@renderer/stores/account'
+import { AccountLoginForm } from '@renderer/features/account/AccountLoginForm'
+import { AccountRecoverForm } from '@renderer/features/account/AccountRecoverForm'
 
 export function SetupScreen(): React.JSX.Element {
+  const [mode, setMode] = useState<'local' | 'account' | 'forgot'>('local')
+  const [forgot, setForgot] = useState({ serverUrl: '', email: '' })
+  const summary = useAccountStore((s) => s.summary)
+  useEffect(() => void useAccountStore.getState().load(), [])
+
+  if (mode === 'account') {
+    return (
+      <VaultCard
+        title="Masuk ke akun Shellport"
+        description="Data dari akun disinkronkan ke perangkat ini. Master password = password akun."
+      >
+        <div className="flex flex-col gap-3">
+          <AccountLoginForm
+            defaultServerUrl={summary?.serverUrl ?? ''}
+            onForgot={(serverUrl, email) => {
+              setForgot({ serverUrl, email })
+              setMode('forgot')
+            }}
+          />
+          <button
+            type="button"
+            className="text-xs text-muted-foreground underline"
+            onClick={() => setMode('local')}
+          >
+            Kembali: buat vault lokal
+          </button>
+        </div>
+      </VaultCard>
+    )
+  }
+  if (mode === 'forgot') {
+    return (
+      <VaultCard
+        title="Pulihkan akun"
+        description="Masukkan recovery key akun dan buat password baru."
+      >
+        <AccountRecoverForm
+          serverUrl={forgot.serverUrl}
+          email={forgot.email}
+          askEmail
+          onBack={() => setMode('account')}
+        />
+      </VaultCard>
+    )
+  }
+  return <LocalSetup onAccount={() => setMode('account')} />
+}
+
+function LocalSetup({ onAccount }: { onAccount: () => void }): React.JSX.Element {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -75,6 +127,13 @@ export function SetupScreen(): React.JSX.Element {
         <Button type="submit" disabled={busy}>
           {busy ? 'Membuat vault…' : 'Buat vault'}
         </Button>
+        <button
+          type="button"
+          className="text-xs text-muted-foreground underline"
+          onClick={onAccount}
+        >
+          Sudah punya akun Shellport? Masuk
+        </button>
       </form>
     </VaultCard>
   )

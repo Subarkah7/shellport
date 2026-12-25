@@ -149,7 +149,15 @@ export const vaultMeta = sqliteTable('vault_meta', {
   dekWrappedPw: text('dek_wrapped_pw'),
   /** v2: DEK terbungkus kunci dari recovery key; null = belum ada recovery key. */
   dekWrappedRec: text('dek_wrapped_rec'),
-  recoveryCreatedAt: integer('recovery_created_at')
+  recoveryCreatedAt: integer('recovery_created_at'),
+  /**
+   * `local`: DEK dibungkus kunci vault (Argon2id langsung). `account` (M13): DEK = AK akun,
+   * `dek_wrapped_pw`/`dek_wrapped_rec` = AK terbungkus dari server (format account-crypto),
+   * salt & argon2_params = milik akun → unlock offline dengan password akun.
+   */
+  mode: text('mode', { enum: ['local', 'account'] })
+    .notNull()
+    .default('local')
 })
 
 export interface Argon2Params {

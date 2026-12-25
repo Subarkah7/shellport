@@ -10,6 +10,10 @@
   password? Pilih "Pakai recovery key" di layar terkunci lalu buat password baru. Vault lama
   diperbarui otomatis saat dibuka dan diingatkan untuk membuat recovery key.
 - **Ganti master password** di Settings › Keamanan (data tidak dienkripsi ulang).
+- **Akun & sync antar perangkat** (Settings › Akun & sync) — data terenkripsi end-to-end; server
+  tidak bisa membaca host, password, atau SSH key. Tautkan vault yang sudah ada atau masuk dari
+  perangkat baru, sync otomatis di latar belakang (juga saat offline: dikirim saat tersambung lagi),
+  daftar & cabut perangkat, riwayat konflik dengan opsi pulihkan, recovery key akun.
 
 ## v0.1.0
 

@@ -72,7 +72,23 @@ export const IpcChannels = {
   updateCheck: 'update:check',
   updateInstall: 'update:install',
   updateSetAutoCheck: 'update:setautocheck',
-  updateOpenRelease: 'update:openrelease'
+  updateOpenRelease: 'update:openrelease',
+  accountSummary: 'account:summary',
+  accountRegister: 'account:register',
+  accountResend: 'account:resend',
+  accountLogin: 'account:login',
+  accountRecover: 'account:recover',
+  accountConfirmRecovery: 'account:confirmrecovery',
+  accountSaveRecovery: 'account:saverecovery',
+  accountRotateRecovery: 'account:rotaterecovery',
+  accountChangePassword: 'account:changepassword',
+  accountDevices: 'account:devices',
+  accountRevokeDevice: 'account:revokedevice',
+  accountEntitlements: 'account:entitlements',
+  accountConflicts: 'account:conflicts',
+  accountRestoreConflict: 'account:restoreconflict',
+  accountSyncNow: 'account:syncnow',
+  accountLogout: 'account:logout'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -86,7 +102,11 @@ export const IpcEvents = {
   /** Perintah dari menu aplikasi (accelerator) → renderer. */
   uiCommand: 'ui:command',
   /** Status auto-update (dikirim ke semua jendela). */
-  updateChanged: 'update:changed'
+  updateChanged: 'update:changed',
+  /** Status akun & sync (AccountSummary). */
+  accountStatus: 'account:status',
+  /** Data lokal berubah karena sync → muat ulang daftar. */
+  syncDataChanged: 'sync:datachanged'
 } as const
 
 /** Validasi format id sesi (UUID) sebelum dipakai sebagai nama kanal. */

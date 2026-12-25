@@ -37,21 +37,22 @@ docker compose up -d --build # server + Postgres + Caddy (TLS otomatis untuk DOM
 
 ## API
 
-| Endpoint | Keterangan |
-| --- | --- |
-| `POST /auth/prelogin` | salt + KDF (email tak terdaftar → salt palsu yang konsisten) |
-| `POST /auth/register` | selalu `202` (tidak membocorkan email terdaftar); kirim email verifikasi |
-| `POST /auth/verify-email`, `GET /verify-email?token=` | verifikasi email (JSON / link dari email) |
-| `POST /auth/resend-verification` | kirim ulang link |
-| `POST /auth/login` | `authKey` + info perangkat (`deviceId` untuk login ulang, `replaceDeviceId` bila batas penuh) |
-| `POST /auth/refresh` | rotasi token; refresh lama dipakai lagi → perangkat dicabut |
-| `POST /auth/logout` | cabut perangkat ini |
-| `POST /auth/recover/start`, `/finish` | lupa password: bukti recovery key → password baru; semua sesi berakhir |
-| `POST /auth/change-password` | perangkat lain harus masuk lagi |
-| `GET/PATCH/DELETE /devices[/:id]` | daftar, ganti nama, cabut perangkat |
-| `GET /sync/records?since=&limit=` | pull record terenkripsi (rev > since) |
-| `POST /sync/records` | push; `409` bila ada konflik baseRev (record lain tetap diterima), `rejected` untuk batas paket |
-| `GET /me`, `GET /me/entitlements`, `DELETE /me` | akun, paket & pemakaian, hapus akun |
+| Endpoint                                              | Keterangan                                                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `POST /auth/prelogin`                                 | salt + KDF (email tak terdaftar → salt palsu yang konsisten)                                    |
+| `POST /auth/register`                                 | selalu `202` (tidak membocorkan email terdaftar); kirim email verifikasi                        |
+| `POST /auth/verify-email`, `GET /verify-email?token=` | verifikasi email (JSON / link dari email)                                                       |
+| `POST /auth/resend-verification`                      | kirim ulang link                                                                                |
+| `POST /auth/login`                                    | `authKey` + info perangkat (`deviceId` untuk login ulang, `replaceDeviceId` bila batas penuh)   |
+| `POST /auth/refresh`                                  | rotasi token; refresh lama dipakai lagi → perangkat dicabut                                     |
+| `POST /auth/logout`                                   | cabut perangkat ini                                                                             |
+| `POST /auth/recover/start`, `/finish`                 | lupa password: bukti recovery key → password baru; semua sesi berakhir                          |
+| `POST /auth/change-password`                          | perangkat lain harus masuk lagi                                                                 |
+| `POST /auth/recovery-key`                             | ganti recovery key akun (butuh authKey saat ini)                                                |
+| `GET/PATCH/DELETE /devices[/:id]`                     | daftar, ganti nama, cabut perangkat                                                             |
+| `GET /sync/records?since=&limit=`                     | pull record terenkripsi (rev > since)                                                           |
+| `POST /sync/records`                                  | push; `409` bila ada konflik baseRev (record lain tetap diterima), `rejected` untuk batas paket |
+| `GET /me`, `GET /me/entitlements`, `DELETE /me`       | akun, paket & pemakaian, hapus akun                                                             |
 
 Error: `{ "error": "<kode>", "message": "<aman ditampilkan>" }` — kode di `src/shared/account.ts`.
 Token akses opak (hash di DB, 15 menit) sehingga pencabutan perangkat langsung berlaku.

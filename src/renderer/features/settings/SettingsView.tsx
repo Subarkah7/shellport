@@ -20,6 +20,7 @@ import { BackupSection } from './BackupSection'
 import { AboutSection } from './AboutSection'
 import { Toggle } from './Toggle'
 import { SecuritySection } from './SecuritySection'
+import { AccountSection } from '@renderer/features/account/AccountSection'
 
 const CURSOR_LABEL: Record<(typeof CURSOR_STYLES)[number], string> = {
   block: 'Blok ▇',
@@ -218,6 +219,10 @@ export function SettingsView(): React.JSX.Element {
             sesi SSH.
           </p>
           <SecuritySection />
+        </Section>
+
+        <Section title="Akun & sync">
+          <AccountSection />
         </Section>
 
         <Section title="Backup & pindah perangkat">

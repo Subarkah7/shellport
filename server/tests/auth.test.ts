@@ -4,6 +4,7 @@ import type { PreloginResponse, RecoverStartResponse } from '../../src/shared/ac
 import {
   buildPasswordChange,
   buildRecoverFinish,
+  buildRecoveryRotation,
   buildRegistration,
   derivePasswordKeys,
   recoveryKeys
@@ -288,6 +289,59 @@ describe('recovery & ganti password', () => {
     )
     expect(again.session!.deviceId).toBe(win.session!.deviceId)
     expect(again.session!.ak.equals(acc.ak)).toBe(true)
+  })
+
+  it('ganti recovery key: yang lama tidak berlaku, yang baru membuka AK', async () => {
+    const acc = await registerVerified(s, 'rotasi@example.com')
+    const { session } = await login(s, acc)
+    const pre = await s.call<PreloginResponse>({
+      method: 'POST',
+      url: '/auth/prelogin',
+      payload: { email: acc.email }
+    })
+    const cur = await derivePasswordKeys(acc.password, pre.body.salt, pre.body.kdf)
+    const rot = buildRecoveryRotation(acc.ak, cur.authKey)
+    const bad = { ...rot.request, currentAuthKey: Buffer.alloc(32, 3).toString('base64') }
+    expect(
+      (
+        await s.call({
+          method: 'POST',
+          url: '/auth/recovery-key',
+          headers: session!.auth,
+          payload: bad
+        })
+      ).status
+    ).toBe(401)
+    expect(
+      (
+        await s.call({
+          method: 'POST',
+          url: '/auth/recovery-key',
+          headers: session!.auth,
+          payload: rot.request
+        })
+      ).status
+    ).toBe(200)
+    const start = (entropy: Buffer): Promise<{ status: number; body: RecoverStartResponse }> =>
+      s.call<RecoverStartResponse>({
+        method: 'POST',
+        url: '/auth/recover/start',
+        payload: {
+          email: acc.email,
+          recoveryAuth: recoveryKeys(entropy).authKey.toString('base64')
+        }
+      })
+    expect((await start(acc.recoveryEntropy)).status).toBe(401)
+    const ok = await start(rot.recoveryEntropy)
+    expect(ok.status).toBe(200)
+    const fin = await buildRecoverFinish(
+      acc.email,
+      rot.recoveryEntropy,
+      ok.body.wrappedAkRecovery,
+      'pw-baru-123',
+      TEST_KDF
+    )
+    expect(fin.ak.equals(acc.ak)).toBe(true)
   })
 
   it('hapus akun butuh password dan menghapus semua data', async () => {

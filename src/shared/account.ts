@@ -92,6 +92,8 @@ export interface SessionTokens {
 export interface LoginResponse extends SessionTokens {
   deviceId: string
   wrappedAk: string
+  /** AK terbungkus recovery key (agar recovery key akun bisa dipakai di layar terkunci). */
+  wrappedAkRecovery: string
   salt: string
   kdf: KdfParams
 }
@@ -120,6 +122,14 @@ export const ChangePasswordSchema = z.object({
   wrappedAk: WrappedKeySchema
 })
 export type ChangeAccountPasswordInput = z.infer<typeof ChangePasswordSchema>
+
+/** Ganti recovery key akun (yang lama tidak berlaku lagi). */
+export const RotateRecoveryKeySchema = z.object({
+  currentAuthKey: Base64Key32,
+  wrappedAkRecovery: WrappedKeySchema,
+  recoveryAuth: Base64Key32
+})
+export type RotateRecoveryKeyInput = z.infer<typeof RotateRecoveryKeySchema>
 
 export const DeleteAccountSchema = z.object({ authKey: Base64Key32 })
 
@@ -195,3 +205,95 @@ export const PushRejectionSchema = z.object({
   id: z.string(),
   reason: z.enum(['limit_exceeded'])
 })
+
+// ── IPC app ↔ main (M13) ────────────────────────────────────────────────────
+
+export const SYNC_STATES = [
+  'disabled',
+  'idle',
+  'syncing',
+  'offline',
+  'error',
+  'upgrade',
+  'reauth',
+  'revoked'
+] as const
+export type SyncState = (typeof SYNC_STATES)[number]
+
+export interface SyncStatus {
+  state: SyncState
+  lastSyncAt: number | null
+  /** Perubahan lokal yang belum terkirim. */
+  pending: number
+  /** Record ditolak server karena batas paket (perlu upgrade/hapus data). */
+  limitExceeded: number
+  /** Pesan aman untuk ditampilkan (state offline/error/upgrade/reauth/revoked). */
+  message: string | null
+}
+
+export interface AccountSummary {
+  linked: boolean
+  serverUrl: string
+  email: string | null
+  deviceId: string | null
+  status: SyncStatus
+}
+
+export interface ConflictSummary {
+  id: number
+  type: 'group' | 'key' | 'host' | 'knownHost' | 'forward' | 'snippet'
+  /** Label/nama entitas versi yang kalah. */
+  label: string
+  loser: 'local' | 'remote' | 'rejected'
+  createdAt: number
+  restorable: boolean
+}
+
+const ServerUrlSchema = z
+  .string()
+  .trim()
+  .url('URL server tidak valid')
+  .refine((u) => /^https?:\/\//.test(u), 'URL server harus http(s)')
+  .max(500)
+
+const AccountPasswordSchema = z.string().min(8, 'Password akun minimal 8 karakter').max(1024)
+
+export const AccountRegisterSchema = z.object({
+  serverUrl: ServerUrlSchema,
+  email: EmailSchema,
+  password: AccountPasswordSchema
+})
+export type AccountRegisterInput = z.infer<typeof AccountRegisterSchema>
+
+export const AccountLoginSchema = z.object({
+  serverUrl: ServerUrlSchema,
+  email: EmailSchema,
+  password: z.string().min(1).max(1024),
+  replaceDeviceId: z.string().uuid().optional()
+})
+export type AccountLoginInput = z.infer<typeof AccountLoginSchema>
+
+export const AccountRecoverSchema = z.object({
+  /** Kosong = pakai email akun yang tertaut di perangkat ini. */
+  serverUrl: ServerUrlSchema.optional(),
+  email: EmailSchema.optional(),
+  recoveryKey: z.string().min(1).max(128),
+  newPassword: AccountPasswordSchema
+})
+export type AccountRecoverInput = z.infer<typeof AccountRecoverSchema>
+
+export const AccountLogoutSchema = z.discriminatedUnion('mode', [
+  /** Data tetap di perangkat ini sebagai vault lokal dengan password ini. */
+  z.object({ mode: z.literal('keep'), password: z.string().min(1).max(1024) }),
+  /** Hapus semua data akun dari perangkat ini. */
+  z.object({ mode: z.literal('wipe') })
+])
+export type AccountLogoutInput = z.infer<typeof AccountLogoutSchema>
+
+export const AccountPasswordCheckSchema = z.object({ password: z.string().min(1).max(1024) })
+
+/** Hasil login dari app: bisa meminta pengguna memilih perangkat yang diganti. */
+export type AccountLoginResult =
+  | { kind: 'ok' }
+  | { kind: 'device_limit'; message: string; devices: DeviceSummary[] }
+  | { kind: 'unverified'; message: string }

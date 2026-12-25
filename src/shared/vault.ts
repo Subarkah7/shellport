@@ -19,6 +19,8 @@ export type UnlockResult = { ok: true } | { ok: false; error: 'invalid_password'
 
 export interface VaultInfo {
   version: number
+  /** `account` = vault tertaut ke akun sync (master password = password akun). */
+  mode: 'local' | 'account'
   hasRecoveryKey: boolean
   recoveryCreatedAt: number | null
 }

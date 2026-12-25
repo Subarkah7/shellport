@@ -237,12 +237,27 @@ SyncRecord {
 - Env `SHELLPORT_SYNC_URL=<url>` untuk test; E2E menjalankan **dua instance app** dengan
   `SHELLPORT_USER_DATA` berbeda terhadap server lokal.
 
+**Catatan implementasi M13:**
+- Vault mode `account` (`vault_meta.mode`): DEK = AK; salt/KDF & AK terbungkus dari server disimpan
+  lokal → unlock offline dengan password akun. Menautkan vault lokal mengenkripsi ulang semua kolom
+  rahasia ke AK dalam satu transaksi lalu memasukkan semua entitas ke outbox.
+- **Satu recovery key**: recovery key akun menggantikan recovery key vault lokal (login mengirim AK
+  terbungkus recovery key). Di layar terkunci, recovery berjalan lewat server sehingga password baru
+  berlaku di semua perangkat. Ganti recovery key akun: `POST /auth/recovery-key` (baru).
+- Sync dipicu ~1,5 detik setelah perubahan lokal, tiap 30 detik, saat jendela fokus, dan tombol
+  "Sync sekarang"/indikator sidebar. Offline/5xx → backoff 5–60 detik.
+- **Perangkat dicabut**: data TIDAK dihapus otomatis (beda dari rencana awal); pengguna memilih
+  "simpan sebagai vault lokal" atau "hapus data akun dari perangkat ini" — mencegah kehilangan data bila
+  server bermasalah.
+- Riwayat konflik tampil di Settings › Akun & sync dengan tombol "Pulihkan" (versi kalah diterapkan
+  ulang sebagai perubahan lokal baru).
+
 **AC M13:**
-- [ ] Host yang dibuat di instance A muncul di instance B dalam ≤ 5 detik setelah sync dipicu (E2E).
-- [ ] Hapus di A → hilang di B; ubah bersamaan → konflik terselesaikan sesuai aturan dan tercatat di riwayat.
-- [ ] Vault lokal yang sudah berisi data bisa ditautkan ke akun tanpa kehilangan data.
-- [ ] Lupa password akun → pulih dengan recovery key (E2E).
-- [ ] App tetap bisa dipakai penuh saat offline; perubahan terkirim saat online lagi.
+- [x] Host yang dibuat di instance A muncul di instance B dalam ≤ 5 detik setelah sync dipicu (E2E).
+- [x] Hapus di A → hilang di B; ubah bersamaan → konflik terselesaikan sesuai aturan dan tercatat di riwayat.
+- [x] Vault lokal yang sudah berisi data bisa ditautkan ke akun tanpa kehilangan data.
+- [x] Lupa password akun → pulih dengan recovery key (E2E).
+- [x] App tetap bisa dipakai penuh saat offline; perubahan terkirim saat online lagi.
 
 ## M14 — Paket, trial, dan pembayaran
 

@@ -3,7 +3,8 @@ import type {
   ChangeAccountPasswordInput,
   KdfParams,
   RecoverFinishInput,
-  RegisterInput
+  RegisterInput,
+  RotateRecoveryKeyInput
 } from '../../shared/account'
 import { DEFAULT_ARGON2_PARAMS, KEY_LENGTH, decrypt, deriveKey, encrypt } from '../vault/crypto'
 import { generateRecoveryEntropy } from '../vault/recovery-key'
@@ -135,5 +136,22 @@ export async function buildPasswordChange(
   return {
     currentAuthKey: currentAuthKey.toString('base64'),
     ...(await rewrap(ak, newPassword, kdf))
+  }
+}
+
+/** Recovery key akun baru untuk AK yang sama. */
+export function buildRecoveryRotation(
+  ak: Buffer,
+  currentAuthKey: Buffer
+): { request: RotateRecoveryKeyInput; recoveryEntropy: Buffer } {
+  const recoveryEntropy = generateRecoveryEntropy()
+  const rec = recoveryKeys(recoveryEntropy)
+  return {
+    request: {
+      currentAuthKey: currentAuthKey.toString('base64'),
+      wrappedAkRecovery: wrapAk(rec.wrapKey, ak),
+      recoveryAuth: rec.authKey.toString('base64')
+    },
+    recoveryEntropy
   }
 }

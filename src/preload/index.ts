@@ -11,6 +11,7 @@ import type { HostKeyPrompt, SessionStatus } from '../shared/session'
 import type { ForwardStatus } from '../shared/forwards'
 import type { UiCommand } from '../shared/settings'
 import type { UpdateState } from '../shared/update'
+import type { AccountSummary } from '../shared/account'
 import type { SftpStatus, TransferInfo } from '../shared/sftp'
 import type { VaultStatus } from '../shared/vault'
 
@@ -33,6 +34,27 @@ function sessionId(id: string): string {
 const api: ShellportApi = {
   app: {
     info: () => ipcRenderer.invoke(IpcChannels.appInfo)
+  },
+  account: {
+    summary: () => ipcRenderer.invoke(IpcChannels.accountSummary),
+    register: (input) => ipcRenderer.invoke(IpcChannels.accountRegister, input),
+    resendVerification: () => ipcRenderer.invoke(IpcChannels.accountResend),
+    login: (input) => ipcRenderer.invoke(IpcChannels.accountLogin, input),
+    recover: (input) => ipcRenderer.invoke(IpcChannels.accountRecover, input),
+    confirmRecovery: (group) => ipcRenderer.invoke(IpcChannels.accountConfirmRecovery, { group }),
+    saveRecovery: () => ipcRenderer.invoke(IpcChannels.accountSaveRecovery),
+    rotateRecovery: (password) =>
+      ipcRenderer.invoke(IpcChannels.accountRotateRecovery, { password }),
+    changePassword: (input) => ipcRenderer.invoke(IpcChannels.accountChangePassword, input),
+    devices: () => ipcRenderer.invoke(IpcChannels.accountDevices),
+    revokeDevice: (id) => ipcRenderer.invoke(IpcChannels.accountRevokeDevice, { id }),
+    entitlements: () => ipcRenderer.invoke(IpcChannels.accountEntitlements),
+    conflicts: () => ipcRenderer.invoke(IpcChannels.accountConflicts),
+    restoreConflict: (id) => ipcRenderer.invoke(IpcChannels.accountRestoreConflict, { id }),
+    syncNow: () => ipcRenderer.invoke(IpcChannels.accountSyncNow),
+    logout: (input) => ipcRenderer.invoke(IpcChannels.accountLogout, input),
+    onStatus: (listener) => subscribe<AccountSummary>(IpcEvents.accountStatus, listener),
+    onDataChanged: (listener) => subscribe<void>(IpcEvents.syncDataChanged, () => listener())
   },
   update: {
     state: () => ipcRenderer.invoke(IpcChannels.updateState),
