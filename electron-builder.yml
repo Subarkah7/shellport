@@ -18,11 +18,20 @@ asarUnpack:
 npmRebuild: false
 afterPack: build/after-pack.cjs
 artifactName: ${name}-${version}-${os}-${arch}.${ext}
+# Feed auto-update (electron-updater). Build lokal/CI memakai --publish never; file latest*.yml
+# diunggah ke GitHub Release oleh workflow, dan baru terlihat updater setelah release di-publish.
+publish:
+  provider: github
+  owner: Subarkah7
+  repo: shellport
 
 mac:
   category: public.app-category.developer-tools
   icon: build/icon.icns
-  target: dmg
+  # zip dibutuhkan electron-updater (latest-mac.yml); dmg untuk instalasi pertama.
+  target:
+    - dmg
+    - zip
   entitlementsInherit: build/entitlements.mac.plist
   # Code signing & notarization di luar lingkup MVP (PLAN › Packaging).
   identity: null

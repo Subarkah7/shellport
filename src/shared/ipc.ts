@@ -14,6 +14,7 @@ import type { HostKeyPrompt, OpenSessionInput, SessionStatus } from './session'
 import type { AppSettings, UiCommand, UpdateSettingsInput } from './settings'
 import type { FileEntry, FsResult, SftpStatus, TransferInfo } from './sftp'
 import type { SnippetInput, SnippetSummary } from './snippets'
+import type { InstallUpdateResult, UpdateState } from './update'
 import type {
   ExportVaultInput,
   VaultExportResult,
@@ -48,6 +49,16 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 export interface ShellportApi {
   app: {
     info: () => Promise<AppInfo>
+  }
+  update: {
+    state: () => Promise<UpdateState>
+    check: () => Promise<UpdateState>
+    /** Restart & pasang. Tanpa `force`, ditolak bila ada sesi/transfer/tunnel aktif. */
+    install: (force: boolean) => Promise<InstallUpdateResult>
+    setAutoCheck: (enabled: boolean) => Promise<UpdateState>
+    /** Buka halaman release (URL ditentukan main). */
+    openRelease: () => Promise<void>
+    onChanged: (listener: (state: UpdateState) => void) => () => void
   }
   vault: {
     status: () => Promise<VaultStatus>

@@ -49,10 +49,11 @@ di-*publish* manual setelah dicek.
 
 **AC M9:**
 - [ ] Di Windows dan Linux AppImage, versi lama mendeteksi rilis baru, mengunduh, dan memasang setelah restart.
-- [ ] Di macOS unsigned dan deb, muncul notifikasi dengan link ke halaman release.
-- [ ] Restart untuk update meminta konfirmasi bila ada sesi/transfer/tunnel aktif.
-- [ ] Settings › Tentang menampilkan versi, status pengecekan terakhir, dan tombol "Cek pembaruan".
-- [ ] Unit test untuk logika keputusan update.
+  *(Kode & feed siap; perlu uji manual dengan dua rilis yang di-publish, mis. v0.2.0 → v0.2.1.)*
+- [x] Di macOS unsigned dan deb, muncul notifikasi dengan link ke halaman release.
+- [x] Restart untuk update meminta konfirmasi bila ada sesi/transfer/tunnel aktif.
+- [x] Settings › Tentang menampilkan versi, status pengecekan terakhir, dan tombol "Cek pembaruan".
+- [x] Unit test untuk logika keputusan update.
 
 ## M10 — Vault v2: key wrapping dan recovery key
 

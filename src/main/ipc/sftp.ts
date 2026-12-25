@@ -68,6 +68,10 @@ export class SftpBridge {
     for (const id of [...this.owners.keys()]) this.close(id)
   }
 
+  activeTransferCount(): number {
+    return this.manager?.activeTransferCount() ?? 0
+  }
+
   register(vault: Vault): void {
     const opts = { guard: () => vault.isUnlocked() }
     const m = (): SftpManager => {

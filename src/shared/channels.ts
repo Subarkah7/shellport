@@ -60,7 +60,12 @@ export const IpcChannels = {
   importCsv: 'import:csv',
   importCommit: 'import:commit',
   settingsGet: 'settings:get',
-  settingsUpdate: 'settings:update'
+  settingsUpdate: 'settings:update',
+  updateState: 'update:state',
+  updateCheck: 'update:check',
+  updateInstall: 'update:install',
+  updateSetAutoCheck: 'update:setautocheck',
+  updateOpenRelease: 'update:openrelease'
 } as const
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels]
@@ -72,7 +77,9 @@ export const IpcEvents = {
   /** Status tunnel (dikirim ke semua jendela). */
   forwardStatus: 'forward:status',
   /** Perintah dari menu aplikasi (accelerator) → renderer. */
-  uiCommand: 'ui:command'
+  uiCommand: 'ui:command',
+  /** Status auto-update (dikirim ke semua jendela). */
+  updateChanged: 'update:changed'
 } as const
 
 /** Validasi format id sesi (UUID) sebelum dipakai sebagai nama kanal. */

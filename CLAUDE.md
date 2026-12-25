@@ -94,3 +94,11 @@
   Id entitas WAJIB dipertahankan lintas perangkat (pondasi sync). Tabel/kolom baru yang berisi data
   pengguna harus ikut ditambahkan ke payload + aturan merge + test `vault-transfer.test.ts`.
   Env `SHELLPORT_TEST_EXPORT_FILE` / `SHELLPORT_TEST_VAULT_FILE` mengganti dialog file untuk test.
+- Fase 3 (auto-update, vault v2, sync, paket berbayar): rencana & AC di `docs/SYNC-PLAN.md` (M9–M14).
+- Auto-update: logika murni di `src/main/update/policy.ts`, siklus di `update-service.ts` (updater
+  di-inject → teruji tanpa jaringan). Mode `auto` (Windows, AppImage) / `manual` (macOS unsigned, deb:
+  hanya notifikasi) / `disabled`. macOS auto penuh baru setelah code signing (`MAC_AUTO_UPDATE`).
+  Env `SHELLPORT_UPDATE_FEED=<url>` = feed generic untuk test, `off` = mati; `launchApp()` E2E selalu
+  mengirim `off` kecuali di-override. Jangan pernah memeriksa update ke GitHub dari test.
+- Rilis: feed `latest*.yml` ikut diunggah ke draft release; updater baru melihatnya setelah release
+  di-*publish*. macOS arm64/x64 dibangun terpisah → `latest-mac.yml` digabung `scripts/merge-latest-mac.ts`.

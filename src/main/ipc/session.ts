@@ -140,6 +140,11 @@ export class SessionBridge {
     for (const id of [...this.pendingHostKeys.keys()]) this.resolveHostKey(id, false)
   }
 
+  /** Jumlah sesi terminal yang masih hidup (connecting/connected). */
+  activeCount(): number {
+    return this.manager?.size ?? 0
+  }
+
   // ── internal ───────────────────────────────────────────────────────────────
 
   /** Tutup sesi milik jendela yang ditutup atau di-reload (renderer baru tidak mengenalnya). */

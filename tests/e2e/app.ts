@@ -43,7 +43,13 @@ export async function launchApp(
     ...(packaged
       ? { executablePath: packaged, args: [] }
       : { args: [resolve(__dirname, '../..')] }),
-    env: { ...process.env, SHELLPORT_USER_DATA: dataDir, ...extraEnv } as Record<string, string>
+    env: {
+      ...process.env,
+      SHELLPORT_USER_DATA: dataDir,
+      // Jangan pernah memeriksa update ke GitHub dari test; spec update memberi feed sendiri.
+      SHELLPORT_UPDATE_FEED: 'off',
+      ...extraEnv
+    } as Record<string, string>
   })
   const page = await app.firstWindow()
   return {

@@ -122,6 +122,17 @@ export class SftpManager {
     for (const id of [...this.conns.keys()]) this.close(id)
   }
 
+  /** Jumlah transfer yang masih antre/berjalan di semua koneksi. */
+  activeTransferCount(): number {
+    let n = 0
+    for (const conn of this.conns.values()) {
+      for (const t of conn.transfers.values()) {
+        if (t.info.status === 'queued' || t.info.status === 'running') n++
+      }
+    }
+    return n
+  }
+
   // ── Browsing ─────────────────────────────────────────────────────────────
 
   async list(sftpId: string, dir: string): Promise<FileEntry[]> {

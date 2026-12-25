@@ -103,6 +103,12 @@ export class ForwardManager {
     for (const id of [...this.runtimes.keys()]) this.stop(id)
   }
 
+  runningCount(): number {
+    let n = 0
+    for (const id of this.runtimes.keys()) if (this.isRunning(id)) n++
+    return n
+  }
+
   // ── -L dan -D: listener lokal ───────────────────────────────────────────
 
   private startListener(rt: Runtime): Promise<void> {

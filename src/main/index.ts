@@ -5,7 +5,7 @@ import icon from '../../resources/icon.png?asset'
 import { IpcEvents } from '../shared/channels'
 import { openDatabase, type DbHandle } from './db/client'
 import { HostsRepo } from './db/hosts-repo'
-import { getSetting, SettingKeys } from './db/settings'
+import { getSetting, setSetting, SettingKeys } from './db/settings'
 import { registerIpc } from './ipc'
 import { initLog, logError, logInfo } from './log'
 import { clearPickedKeyFiles } from './ipc/keys'
@@ -26,6 +26,8 @@ import { defaultAgent, resolveTarget } from './ssh/target'
 import { buildAppMenu } from './menu'
 import { AutoLock, DEFAULT_AUTO_LOCK_MINUTES } from './vault/auto-lock'
 import { Vault } from './vault/vault'
+import { resolveUpdateMode } from './update/policy'
+import { UpdateService, type UpdaterLike } from './update/update-service'
 
 let dbHandle: DbHandle | null = null
 
@@ -156,7 +158,18 @@ void app.whenReady().then(() => {
     hasAgent: !!defaultAgent()
   })
 
+  const updates = createUpdateService({
+    getAutoCheck: () => getSetting(db, SettingKeys.updateAutoCheck, true),
+    saveAutoCheck: (enabled) => setSetting(db, SettingKeys.updateAutoCheck, enabled),
+    getActivity: () => ({
+      sessions: sessions.activeCount(),
+      transfers: sftp.activeTransferCount(),
+      tunnels: forwards.runningCount()
+    })
+  })
+
   registerIpc({
+    updates,
     db,
     vault,
     hostsRepo,
@@ -169,6 +182,7 @@ void app.whenReady().then(() => {
     importer
   })
   createWindow()
+  updates.start()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -179,10 +193,59 @@ void app.whenReady().then(() => {
     sftp.closeAll()
     forwards.stopAll()
     autoLock.stop()
+    updates.stop()
     vault.lock()
     dbHandle?.close()
   })
 })
+
+/**
+ * Auto-update (M9). `SHELLPORT_UPDATE_FEED=<url>` memakai feed generic (test),
+ * `SHELLPORT_UPDATE_FEED=off` mematikan update.
+ */
+function createUpdateService(
+  deps: Pick<
+    ConstructorParameters<typeof UpdateService>[0],
+    'getAutoCheck' | 'saveAutoCheck' | 'getActivity'
+  >
+): UpdateService {
+  const feed = process.env['SHELLPORT_UPDATE_FEED']
+  const mode = resolveUpdateMode({
+    platform: process.platform,
+    isPackaged: app.isPackaged,
+    isAppImage: !!process.env['APPIMAGE'],
+    feedOverride: feed
+  })
+  let updater: UpdaterLike | null = null
+  if (mode !== 'disabled') {
+    // Dimuat hanya bila dipakai; electron-updater membaca app-update.yml dari resources.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy load modul CJS
+    const { autoUpdater } = require('electron-updater') as typeof import('electron-updater')
+    autoUpdater.logger = {
+      info: (m: unknown) => logInfo('update', String(m)),
+      warn: (m: unknown) => logInfo('update', `warn: ${String(m)}`),
+      error: (m: unknown) => logError('update', m)
+    }
+    if (feed) {
+      autoUpdater.forceDevUpdateConfig = true
+      autoUpdater.setFeedURL({ provider: 'generic', url: feed })
+    }
+    updater = autoUpdater
+  }
+  return new UpdateService({
+    ...deps,
+    updater,
+    mode,
+    currentVersion: app.getVersion(),
+    onChange: (state) => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        win.webContents.send(IpcEvents.updateChanged, state)
+      }
+    },
+    logInfo: (m) => logInfo('update', m),
+    logError: (m, err) => logError(m, err)
+  })
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

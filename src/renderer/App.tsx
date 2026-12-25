@@ -28,6 +28,8 @@ import { SettingsView } from '@renderer/features/settings/SettingsView'
 import { useSettingsStore } from '@renderer/stores/settings'
 import { PasswordPromptDialog } from '@renderer/features/terminal/PasswordPromptDialog'
 import { useSessionsStore } from '@renderer/stores/sessions'
+import { useUpdateStore } from '@renderer/stores/update'
+import { UpdateBanner, UpdateRestartDialog } from '@renderer/features/update/UpdateBanner'
 
 const NAV: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: 'hosts', label: 'Hosts', icon: Server },
@@ -68,7 +70,13 @@ function Workspace(): React.JSX.Element {
     void window.api.app.info().then(setInfo)
     void useSettingsStore.getState().load()
     void useForwardsStore.getState().load()
-    return useForwardsStore.getState().subscribe()
+    void useUpdateStore.getState().load()
+    const offUpdate = useUpdateStore.getState().subscribe()
+    const offForwards = useForwardsStore.getState().subscribe()
+    return () => {
+      offUpdate()
+      offForwards()
+    }
   }, [])
 
   // Terapkan perubahan tema/font/cursor ke semua terminal yang terbuka.
@@ -171,6 +179,8 @@ function Workspace(): React.JSX.Element {
             </button>
           </div>
         )}
+        <UpdateBanner />
+        <UpdateRestartDialog />
         <RunSnippetDialog />
         <CommandPalette />
         <HostKeyDialog />

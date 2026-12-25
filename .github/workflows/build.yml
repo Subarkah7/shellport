@@ -86,14 +86,23 @@ jobs:
       - run: npx electron-builder ${{ matrix.args }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Tiap arsitektur macOS dibangun di job sendiri → latest-mac.yml diberi nama per arch
+      # lalu digabung di job release (scripts/merge-latest-mac.ts).
+      - name: Rename macOS update feed per arch
+        if: runner.os == 'macOS'
+        shell: bash
+        run: mv dist/latest-mac.yml "dist/latest-mac-${{ runner.arch }}.yml"
       - uses: actions/upload-artifact@v4
         with:
           name: shellport-${{ matrix.os }}
           path: |
             dist/*.dmg
+            dist/*.zip
             dist/*.exe
             dist/*.AppImage
             dist/*.deb
+            dist/*.blockmap
+            dist/latest*.yml
           if-no-files-found: error
 
   release:
@@ -122,11 +131,17 @@ jobs:
           path: release
           merge-multiple: true
 
+      - name: Merge macOS update feeds
+        run: |
+          node scripts/merge-latest-mac.ts release/latest-mac.yml release/latest-mac-*.yml
+          rm release/latest-mac-*.yml
+          cat release/latest-mac.yml
+
       - name: Checksums
         working-directory: release
         run: |
           ls -la
-          sha256sum *.dmg *.exe *.AppImage *.deb > SHA256SUMS.txt
+          sha256sum *.dmg *.zip *.exe *.AppImage *.deb > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Release notes from CHANGELOG.md
@@ -146,4 +161,5 @@ jobs:
             --draft \
             --title "Shellport $GITHUB_REF_NAME" \
             --notes-file notes.md \
-            release/*.dmg release/*.exe release/*.AppImage release/*.deb release/SHA256SUMS.txt
+            release/*.dmg release/*.zip release/*.exe release/*.AppImage release/*.deb \
+            release/*.blockmap release/latest*.yml release/SHA256SUMS.txt

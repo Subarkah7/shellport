@@ -1,7 +1,7 @@
 {
   "name": "shellport",
   "version": "0.1.0",
-  "description": "Shellport \u2014 SSH client desktop (hosts, terminal, SFTP, port forwarding, snippets)",
+  "description": "Shellport — SSH client desktop (hosts, terminal, SFTP, port forwarding, snippets)",
   "main": "./out/main/index.js",
   "author": {
     "name": "Shellport Developers",
@@ -42,6 +42,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
+    "electron-updater": "^6.8.11",
     "lucide-react": "^1.94.0",
     "radix-ui": "^1.9.1",
     "ssh2": "^2.0.0",

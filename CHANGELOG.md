@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fitur
+- **Pembaruan otomatis** — Windows dan Linux AppImage mengunduh versi baru di latar belakang dan
+  memasangnya saat restart (dengan konfirmasi bila masih ada sesi/transfer/tunnel). macOS dan
+  paket deb memberi tahu versi baru dan membuka halaman unduhan. Atur di Settings › Tentang & pembaruan.
+
 ## v0.1.0
 
 Rilis pertama Shellport — SSH client desktop untuk macOS, Windows, dan Linux.

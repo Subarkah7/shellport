@@ -10,6 +10,7 @@ import type { ShellportApi } from '../shared/ipc'
 import type { HostKeyPrompt, SessionStatus } from '../shared/session'
 import type { ForwardStatus } from '../shared/forwards'
 import type { UiCommand } from '../shared/settings'
+import type { UpdateState } from '../shared/update'
 import type { SftpStatus, TransferInfo } from '../shared/sftp'
 import type { VaultStatus } from '../shared/vault'
 
@@ -32,6 +33,14 @@ function sessionId(id: string): string {
 const api: ShellportApi = {
   app: {
     info: () => ipcRenderer.invoke(IpcChannels.appInfo)
+  },
+  update: {
+    state: () => ipcRenderer.invoke(IpcChannels.updateState),
+    check: () => ipcRenderer.invoke(IpcChannels.updateCheck),
+    install: (force) => ipcRenderer.invoke(IpcChannels.updateInstall, { force }),
+    setAutoCheck: (enabled) => ipcRenderer.invoke(IpcChannels.updateSetAutoCheck, { enabled }),
+    openRelease: () => ipcRenderer.invoke(IpcChannels.updateOpenRelease),
+    onChanged: (listener) => subscribe<UpdateState>(IpcEvents.updateChanged, listener)
   },
   vault: {
     status: () => ipcRenderer.invoke(IpcChannels.vaultStatus),

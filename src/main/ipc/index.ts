@@ -5,6 +5,7 @@ import type { SnippetsRepo } from '../db/snippets-repo'
 import type { ForwardManager } from '../forward/forward-manager'
 import type { ImportService } from '../import/import-service'
 import type { KeysRepo } from '../keys/keys-repo'
+import type { UpdateService } from '../update/update-service'
 import type { Vault } from '../vault/vault'
 import { registerAppIpc } from './app'
 import { registerForwardsIpc } from './forwards'
@@ -17,6 +18,7 @@ import type { SftpBridge } from './sftp'
 import { registerSettingsIpc } from './settings'
 import { registerVaultIpc } from './vault'
 import { registerVaultTransferIpc } from './vault-transfer'
+import { registerUpdateIpc } from './update'
 
 export interface IpcDeps {
   db: Db
@@ -29,11 +31,13 @@ export interface IpcDeps {
   forwards: ForwardManager
   snippetsRepo: SnippetsRepo
   importer: ImportService
+  updates: UpdateService
 }
 
 /** Satu file per domain; daftarkan semuanya di sini. */
 export function registerIpc(deps: IpcDeps): void {
   registerAppIpc()
+  registerUpdateIpc(deps.updates)
   registerVaultIpc(deps.vault)
   registerVaultTransferIpc(deps.db, deps.vault)
   registerHostsIpc(deps.hostsRepo, deps.vault)
