@@ -3,6 +3,7 @@ import { MASTER_PASSWORD_MIN } from '@shared/vault'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
+import { useVaultStore } from '@renderer/stores/vault'
 import { VaultCard } from './VaultCard'
 
 export function SetupScreen(): React.JSX.Element {
@@ -23,10 +24,13 @@ export function SetupScreen(): React.JSX.Element {
     }
     setError(null)
     setBusy(true)
+    // Setelah vault dibuat, VaultGate menampilkan langkah recovery key dulu.
+    useVaultStore.getState().setOnboardingRecovery(true)
     try {
       // Status berubah ke 'unlocked' lewat event vault:changed.
       await window.api.vault.setup({ password })
     } catch {
+      useVaultStore.getState().setOnboardingRecovery(false)
       setError('Gagal membuat vault. Coba lagi.')
       setBusy(false)
     }
@@ -65,7 +69,8 @@ export function SetupScreen(): React.JSX.Element {
           </p>
         )}
         <p className="rounded-md bg-accent px-3 py-2 text-xs text-muted-foreground">
-          Simpan password ini baik-baik. Jika lupa, data di vault <b>tidak bisa dipulihkan</b>.
+          Langkah berikutnya: simpan <b>recovery key</b>. Tanpa master password maupun recovery key,
+          data di vault <b>tidak bisa dipulihkan</b>.
         </p>
         <Button type="submit" disabled={busy}>
           {busy ? 'Membuat vault…' : 'Buat vault'}

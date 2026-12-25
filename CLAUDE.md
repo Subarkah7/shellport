@@ -100,5 +100,11 @@
   hanya notifikasi) / `disabled`. macOS auto penuh baru setelah code signing (`MAC_AUTO_UPDATE`).
   Env `SHELLPORT_UPDATE_FEED=<url>` = feed generic untuk test, `off` = mati; `launchApp()` E2E selalu
   mengirim `off` kecuali di-override. Jangan pernah memeriksa update ke GitHub dari test.
+- Vault v2 (M10): DEK acak dibungkus kunci password (Argon2id) & recovery key (HKDF), lihat
+  `src/main/vault/vault.ts` dan `recovery-key.ts`. Ganti password/recovery hanya membungkus ulang DEK —
+  JANGAN mengenkripsi ulang kolom `*_enc`. Vault v1 dimigrasi otomatis saat unlock.
+  Recovery key dibuat & dipasang di main (draft → konfirmasi satu grup); renderer hanya menampilkan,
+  file ditulis main (env `SHELLPORT_TEST_RECOVERY_FILE` untuk test). Helper E2E `setupVault()`
+  menyelesaikan langkah recovery key dan mengembalikan key-nya; vault manual → `confirmRecoveryKey()`.
 - Rilis: feed `latest*.yml` ikut diunggah ke draft release; updater baru melihatnya setelah release
   di-*publish*. macOS arm64/x64 dibangun terpisah → `latest-mac.yml` digabung `scripts/merge-latest-mac.ts`.

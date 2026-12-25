@@ -1,18 +1,33 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import type { VaultStatus } from '../../shared/vault'
+import type { VaultInfo, VaultStatus } from '../../shared/vault'
 import type { Db } from '../db/client'
 import { vaultMeta, type Argon2Params } from '../db/schema'
-import { DEFAULT_ARGON2_PARAMS, decrypt, deriveKey, encrypt, generateSalt } from './crypto'
+import {
+  DEFAULT_ARGON2_PARAMS,
+  KEY_LENGTH,
+  decrypt,
+  deriveKey,
+  encrypt,
+  generateSalt
+} from './crypto'
+import { recoveryKek } from './recovery-key'
 
 const META_ID = 1
-const VAULT_VERSION = 1
+const VAULT_VERSION = 2
 const VERIFIER_PLAINTEXT = 'shellport-vault-verifier-v1'
 
 type Listener = (status: VaultStatus) => void
+type Meta = typeof vaultMeta.$inferSelect
 
 /**
- * Vault master password. Kunci hanya hidup di memori main process selama vault terbuka;
- * yang disimpan di DB hanya salt, parameter Argon2, dan verifier terenkripsi.
+ * Vault master password (v2, docs/SYNC-PLAN.md › M10).
+ *
+ * Data dienkripsi dengan DEK acak. DEK disimpan terbungkus (AES-GCM) oleh:
+ * - kunci dari master password (Argon2id + salt), dan
+ * - opsional kunci dari recovery key (HKDF).
+ * Ganti password / recovery hanya membungkus ulang DEK; ciphertext data tidak berubah.
+ * DEK hanya hidup di memori main process selama vault terbuka.
  */
 export class Vault {
   private key: Buffer | null = null
@@ -32,36 +47,99 @@ export class Vault {
     return this.key !== null
   }
 
-  /** Membuat vault baru. Hanya boleh sekali; setelah itu vault langsung terbuka. */
+  info(): VaultInfo | null {
+    const meta = this.readMeta()
+    if (!meta) return null
+    return {
+      version: meta.version,
+      hasRecoveryKey: meta.version >= 2 && meta.dekWrappedRec !== null,
+      recoveryCreatedAt: meta.recoveryCreatedAt
+    }
+  }
+
+  /** Membuat vault baru (tanpa recovery key; dibuat terpisah). Setelah itu vault terbuka. */
   async setup(password: string): Promise<void> {
     if (this.readMeta()) throw new Error('Vault already initialized')
-    const salt = generateSalt()
-    const key = await deriveKey(password, salt, this.argon2Params)
+    const dek = randomBytes(KEY_LENGTH)
+    const wrapped = await this.wrapWithPassword(dek, password)
     this.db
       .insert(vaultMeta)
       .values({
         id: META_ID,
-        salt: salt.toString('base64'),
-        argon2Params: this.argon2Params,
-        verifierEnc: encrypt(key, VERIFIER_PLAINTEXT),
-        version: VAULT_VERSION
+        ...wrapped,
+        verifierEnc: encrypt(dek, VERIFIER_PLAINTEXT),
+        version: VAULT_VERSION,
+        dekWrappedRec: null,
+        recoveryCreatedAt: null
       })
       .run()
-    this.setKey(key)
+    this.setKey(dek)
   }
 
-  /** @returns true jika password benar. Tidak membedakan alasan gagal ke pemanggil. */
+  /**
+   * @returns true jika password benar. Tidak membedakan alasan gagal ke pemanggil.
+   * Vault v1 dimigrasi ke v2 di sini (kunci v1 menjadi DEK, data tidak dienkripsi ulang).
+   */
   async unlock(password: string): Promise<boolean> {
     const meta = this.readMeta()
     if (!meta) throw new Error('Vault not initialized')
-    const key = await deriveKey(password, Buffer.from(meta.salt, 'base64'), meta.argon2Params)
-    try {
-      if (decrypt(key, meta.verifierEnc) !== VERIFIER_PLAINTEXT) throw new Error('mismatch')
-    } catch {
-      key.fill(0)
+    const dek = meta.version >= 2 ? await this.unwrapPassword(meta, password) : null
+    const key = dek ?? (meta.version < 2 ? await this.unlockV1(meta, password) : null)
+    if (!key) return false
+    if (meta.version < 2) await this.migrateV1(key, password)
+    this.setKey(key)
+    return true
+  }
+
+  /** @returns false jika password lama salah. */
+  async changePassword(current: string, next: string): Promise<boolean> {
+    const dek = this.requireKey()
+    const meta = this.requireMeta()
+    const check = await this.unwrapPassword(meta, current)
+    if (!check || !timingSafeEqual(check, dek)) {
+      check?.fill(0)
       return false
     }
-    this.setKey(key)
+    check.fill(0)
+    const wrapped = await this.wrapWithPassword(dek, next)
+    this.db.update(vaultMeta).set(wrapped).where(eq(vaultMeta.id, META_ID)).run()
+    return true
+  }
+
+  /** Pasang recovery key baru (menggantikan yang lama). Vault harus terbuka. */
+  setRecoveryKey(entropy: Buffer, now = Date.now()): void {
+    const dek = this.requireKey()
+    this.requireMeta()
+    const kek = recoveryKek(entropy)
+    try {
+      this.db
+        .update(vaultMeta)
+        .set({ dekWrappedRec: wrapKey(kek, dek), recoveryCreatedAt: now })
+        .where(eq(vaultMeta.id, META_ID))
+        .run()
+    } finally {
+      kek.fill(0)
+    }
+  }
+
+  /**
+   * Buka vault dengan recovery key dan langsung set master password baru.
+   * @returns false jika recovery key tidak cocok atau vault belum punya recovery key.
+   */
+  async recover(entropy: Buffer, newPassword: string): Promise<boolean> {
+    const meta = this.readMeta()
+    if (!meta) throw new Error('Vault not initialized')
+    if (meta.version < 2 || !meta.dekWrappedRec) return false
+    const kek = recoveryKek(entropy)
+    const dek = unwrapKey(kek, meta.dekWrappedRec)
+    kek.fill(0)
+    if (!dek || !verifies(dek, meta.verifierEnc)) {
+      dek?.fill(0)
+      return false
+    }
+    const wrapped = await this.wrapWithPassword(dek, newPassword)
+    this.db.update(vaultMeta).set(wrapped).where(eq(vaultMeta.id, META_ID)).run()
+    this.setKey(dek)
     return true
   }
 
@@ -85,8 +163,54 @@ export class Vault {
     return () => this.listeners.delete(listener)
   }
 
+  // ── internal ───────────────────────────────────────────────────────────────
+
+  private async wrapWithPassword(
+    dek: Buffer,
+    password: string
+  ): Promise<{ salt: string; argon2Params: Argon2Params; dekWrappedPw: string }> {
+    const salt = generateSalt()
+    const kek = await deriveKey(password, salt, this.argon2Params)
+    try {
+      return {
+        salt: salt.toString('base64'),
+        argon2Params: this.argon2Params,
+        dekWrappedPw: wrapKey(kek, dek)
+      }
+    } finally {
+      kek.fill(0)
+    }
+  }
+
+  private async unwrapPassword(meta: Meta, password: string): Promise<Buffer | null> {
+    if (!meta.dekWrappedPw) return null
+    const kek = await deriveKey(password, Buffer.from(meta.salt, 'base64'), meta.argon2Params)
+    const dek = unwrapKey(kek, meta.dekWrappedPw)
+    kek.fill(0)
+    if (dek && verifies(dek, meta.verifierEnc)) return dek
+    dek?.fill(0)
+    return null
+  }
+
+  private async unlockV1(meta: Meta, password: string): Promise<Buffer | null> {
+    const key = await deriveKey(password, Buffer.from(meta.salt, 'base64'), meta.argon2Params)
+    if (verifies(key, meta.verifierEnc)) return key
+    key.fill(0)
+    return null
+  }
+
+  /** v1 → v2: kunci v1 dipakai sebagai DEK, dibungkus dengan salt baru. Satu UPDATE (atomik). */
+  private async migrateV1(dek: Buffer, password: string): Promise<void> {
+    const wrapped = await this.wrapWithPassword(dek, password)
+    this.db
+      .update(vaultMeta)
+      .set({ ...wrapped, version: VAULT_VERSION, dekWrappedRec: null, recoveryCreatedAt: null })
+      .where(eq(vaultMeta.id, META_ID))
+      .run()
+  }
+
   private setKey(key: Buffer): void {
-    this.key?.fill(0)
+    if (this.key && this.key !== key) this.key.fill(0)
     this.key = key
     this.emit()
   }
@@ -96,12 +220,40 @@ export class Vault {
     return this.key
   }
 
-  private readMeta(): typeof vaultMeta.$inferSelect | undefined {
+  private requireMeta(): Meta {
+    const meta = this.readMeta()
+    if (!meta || meta.version < 2) throw new Error('Vault v2 required')
+    return meta
+  }
+
+  private readMeta(): Meta | undefined {
     return this.db.select().from(vaultMeta).where(eq(vaultMeta.id, META_ID)).get()
   }
 
   private emit(): void {
     const status = this.status()
     for (const l of this.listeners) l(status)
+  }
+}
+
+function wrapKey(kek: Buffer, dek: Buffer): string {
+  return encrypt(kek, dek.toString('base64'))
+}
+
+/** null bila kunci pembungkus salah atau data diubah (tag GCM). */
+function unwrapKey(kek: Buffer, wrapped: string): Buffer | null {
+  try {
+    const dek = Buffer.from(decrypt(kek, wrapped), 'base64')
+    return dek.length === KEY_LENGTH ? dek : null
+  } catch {
+    return null
+  }
+}
+
+function verifies(key: Buffer, verifierEnc: string): boolean {
+  try {
+    return decrypt(key, verifierEnc) === VERIFIER_PLAINTEXT
+  } catch {
+    return false
   }
 }

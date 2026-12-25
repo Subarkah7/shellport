@@ -10,6 +10,7 @@ import { registerIpc } from './ipc'
 import { initLog, logError, logInfo } from './log'
 import { clearPickedKeyFiles } from './ipc/keys'
 import { clearVaultTransfer } from './ipc/vault-transfer'
+import { clearRecoveryDraft } from './ipc/vault'
 import { SessionBridge } from './ipc/session'
 import { SftpBridge } from './ipc/sftp'
 import { SftpManager } from './sftp/sftp-manager'
@@ -146,6 +147,7 @@ void app.whenReady().then(() => {
       clearPickedKeyFiles()
       importer.clear()
       clearVaultTransfer()
+      clearRecoveryDraft()
     }
   })
 

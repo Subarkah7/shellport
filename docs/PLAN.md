@@ -120,7 +120,7 @@ Data disimpan di satu file SQLite di folder `userData` Electron; semua field rah
 | `port_forwards` | id, host\_id, label, type (`local` / `remote` / `dynamic`), bind\_address, bind\_port, dest\_host, dest\_port | — |
 | `snippets` | id, label, command, tags (JSON), created\_at | — |
 | `settings` | key, value (JSON) | — |
-| `vault_meta` | salt, argon2 params, verifier\_enc, version | — |
+| `vault_meta` | salt, argon2 params, verifier\_enc, version, dek\_wrapped\_pw, dek\_wrapped\_rec, recovery\_created\_at (v2, lihat `docs/SYNC-PLAN.md` › M10) | — |
 
 **Vault master password:**
 

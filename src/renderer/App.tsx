@@ -30,6 +30,7 @@ import { PasswordPromptDialog } from '@renderer/features/terminal/PasswordPrompt
 import { useSessionsStore } from '@renderer/stores/sessions'
 import { useUpdateStore } from '@renderer/stores/update'
 import { UpdateBanner, UpdateRestartDialog } from '@renderer/features/update/UpdateBanner'
+import { RecoveryReminder } from '@renderer/features/vault/RecoveryKeyDialog'
 
 const NAV: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: 'hosts', label: 'Hosts', icon: Server },
@@ -181,6 +182,7 @@ function Workspace(): React.JSX.Element {
         )}
         <UpdateBanner />
         <UpdateRestartDialog />
+        <RecoveryReminder />
         <RunSnippetDialog />
         <CommandPalette />
         <HostKeyDialog />

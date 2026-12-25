@@ -2,12 +2,16 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
+import { useVaultStore } from '@renderer/stores/vault'
+import { RecoverScreen } from './RecoverScreen'
 import { VaultCard } from './VaultCard'
 
 export function UnlockScreen(): React.JSX.Element {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [recovering, setRecovering] = useState(false)
+  const hasRecoveryKey = useVaultStore((s) => s.info?.hasRecoveryKey ?? false)
 
   async function onSubmit(e: FormEvent): Promise<void> {
     e.preventDefault()
@@ -26,6 +30,8 @@ export function UnlockScreen(): React.JSX.Element {
       setBusy(false)
     }
   }
+
+  if (recovering) return <RecoverScreen onBack={() => setRecovering(false)} />
 
   return (
     <VaultCard
@@ -53,6 +59,15 @@ export function UnlockScreen(): React.JSX.Element {
         <Button type="submit" disabled={busy || !password}>
           {busy ? 'Membuka…' : 'Buka vault'}
         </Button>
+        {hasRecoveryKey && (
+          <button
+            type="button"
+            className="text-xs text-muted-foreground underline"
+            onClick={() => setRecovering(true)}
+          >
+            Lupa master password? Pakai recovery key
+          </button>
+        )}
       </form>
     </VaultCard>
   )

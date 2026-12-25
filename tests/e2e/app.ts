@@ -79,12 +79,29 @@ export async function clickMenu(app: ElectronApplication, label: string): Promis
   }, label)
 }
 
-export async function setupVault(page: Page): Promise<void> {
+/** Buat vault baru + selesaikan langkah recovery key. @returns recovery key yang ditampilkan. */
+export async function setupVault(page: Page): Promise<string> {
   await expect(page.getByRole('heading', { name: 'Buat master password' })).toBeVisible()
   await page.getByLabel('Master password', { exact: true }).fill(MASTER)
   await page.getByLabel('Ulangi master password').fill(MASTER)
   await page.getByRole('button', { name: 'Buat vault' }).click()
+  await expect(page.getByRole('heading', { name: 'Simpan recovery key' })).toBeVisible()
+  const key = await confirmRecoveryKey(page)
   await expect(page.getByText('Shellport', { exact: true })).toBeVisible()
+  return key
+}
+
+/** Baca recovery key yang tampil, ketik ulang grup yang diminta, lalu Selesai. */
+export async function confirmRecoveryKey(page: Page): Promise<string> {
+  const keyBox = page.getByTestId('recovery-key')
+  await expect(keyBox).not.toBeEmpty()
+  const groups = await keyBox.locator('span').allTextContents()
+  const label = page.locator('label[for="recovery-confirm"]')
+  const n = Number(await label.getAttribute('data-group'))
+  await page.getByLabel(/Ketik grup ke-/).fill(groups[n - 1] ?? '')
+  await page.getByLabel('Saya sudah menyimpan recovery key ini di tempat aman.').check()
+  await page.getByRole('button', { name: 'Selesai' }).click()
+  return groups.join('-')
 }
 
 /** Tambah host lewat form UI. */

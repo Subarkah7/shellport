@@ -21,7 +21,16 @@ import type {
   VaultImportPick,
   VaultImportPreview
 } from './vault-transfer'
-import type { SetupVaultInput, UnlockResult, UnlockVaultInput, VaultStatus } from './vault'
+import type {
+  ChangePasswordInput,
+  RecoverVaultInput,
+  RecoveryKeyDraft,
+  SetupVaultInput,
+  UnlockResult,
+  UnlockVaultInput,
+  VaultInfo,
+  VaultStatus
+} from './vault'
 
 /**
  * Kontrak IPC bersama antara main, preload, dan renderer.
@@ -65,6 +74,20 @@ export interface ShellportApi {
     setup: (input: SetupVaultInput) => Promise<void>
     unlock: (input: UnlockVaultInput) => Promise<UnlockResult>
     lock: () => Promise<void>
+    /** Versi vault & status recovery key. null = belum di-setup. */
+    info: () => Promise<VaultInfo | null>
+    changePassword: (input: ChangePasswordInput) => Promise<Result<null>>
+    /** Buka vault terkunci dengan recovery key sekaligus set master password baru. */
+    recover: (input: RecoverVaultInput) => Promise<Result<null>>
+    recovery: {
+      /** Buat (atau ambil draft yang sama) recovery key baru; belum dipasang ke vault. */
+      begin: () => Promise<RecoveryKeyDraft>
+      /** Simpan draft ke file lewat dialog di main. value null = dibatalkan. */
+      save: () => Promise<Result<string | null>>
+      /** Konfirmasi dengan mengetik ulang satu grup → recovery key dipasang. */
+      confirm: (group: string) => Promise<Result<null>>
+      cancel: () => Promise<void>
+    }
     /** Berlangganan perubahan status (mis. auto-lock). Mengembalikan fungsi unsubscribe. */
     onChanged: (listener: (status: VaultStatus) => void) => () => void
     /** Export seluruh vault ke file terenkripsi (dialog simpan di main). */

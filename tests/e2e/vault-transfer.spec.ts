@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import {
   acceptHostKeyIfAsked,
   addHost,
+  confirmRecoveryKey,
   launchApp,
   searchTerminal,
   setupVault,
@@ -47,6 +48,7 @@ test('pindah perangkat: export di "MacBook", import di "Mac mini", lalu connect'
     await b.page.getByLabel('Master password', { exact: true }).fill('master-macmini-2')
     await b.page.getByLabel('Ulangi master password').fill('master-macmini-2')
     await b.page.getByRole('button', { name: 'Buat vault' }).click()
+    await confirmRecoveryKey(b.page)
     await openSettings(b.page)
     const imp = b.page.getByTestId('import-card')
     await imp.getByRole('button', { name: 'Pilih file…' }).click()

@@ -47,6 +47,15 @@ const api: ShellportApi = {
     setup: (input) => ipcRenderer.invoke(IpcChannels.vaultSetup, input),
     unlock: (input) => ipcRenderer.invoke(IpcChannels.vaultUnlock, input),
     lock: () => ipcRenderer.invoke(IpcChannels.vaultLock),
+    info: () => ipcRenderer.invoke(IpcChannels.vaultInfo),
+    changePassword: (input) => ipcRenderer.invoke(IpcChannels.vaultChangePassword, input),
+    recover: (input) => ipcRenderer.invoke(IpcChannels.vaultRecover, input),
+    recovery: {
+      begin: () => ipcRenderer.invoke(IpcChannels.vaultRecoveryBegin),
+      save: () => ipcRenderer.invoke(IpcChannels.vaultRecoverySave),
+      confirm: (group) => ipcRenderer.invoke(IpcChannels.vaultRecoveryConfirm, { group }),
+      cancel: () => ipcRenderer.invoke(IpcChannels.vaultRecoveryCancel)
+    },
     onChanged: (listener) => subscribe<VaultStatus>(IpcEvents.vaultChanged, listener),
     exportToFile: (input) => ipcRenderer.invoke(IpcChannels.vaultExport, input),
     pickImportFile: () => ipcRenderer.invoke(IpcChannels.vaultImportPick),

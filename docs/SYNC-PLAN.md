@@ -67,8 +67,8 @@ KEK_rec = HKDF(recovery key)                    ← membungkus DEK (cadangan)
 vault_meta: dek_wrapped_pw, dek_wrapped_rec, salt, argon2 params, version = 2
 ```
 
-- **Recovery key:** 128 bit acak, ditampilkan sebagai 8 grup karakter Base32 Crockford
-  (mis. `7KQ2-…`), dengan tombol simpan file / cetak. Pengguna wajib mengetik ulang 1 grup untuk
+- **Recovery key:** 128 bit acak + 32 bit checksum, ditampilkan sebagai 8 grup × 4 karakter Base32
+  Crockford (mis. `7KQ2-…`); checksum membedakan salah ketik dari key yang salah, dengan tombol simpan file / cetak. Pengguna wajib mengetik ulang 1 grup untuk
   konfirmasi sebelum lanjut. Recovery key tidak disimpan di mana pun dalam bentuk plaintext.
 - **Unlock dengan recovery key** → wajib membuat master password baru (DEK dibungkus ulang).
 - **Ganti master password:** hanya membungkus ulang DEK; data tidak disentuh.
@@ -79,11 +79,11 @@ vault_meta: dek_wrapped_pw, dek_wrapped_rec, salt, argon2 params, version = 2
 - Vault yang belum punya recovery key menampilkan banner pengingat di Settings.
 
 **AC M10:**
-- [ ] Setup vault baru menghasilkan recovery key dan wajib dikonfirmasi.
-- [ ] Unlock dengan recovery key berhasil dan memaksa membuat master password baru.
-- [ ] Ganti master password tidak mengubah ciphertext kolom `*_enc` (diuji).
-- [ ] Vault v1 bermigrasi ke v2 tanpa kehilangan data (test dengan DB v1 fixture).
-- [ ] Export vault dan kode lain tetap memakai `vault.encrypt()/decrypt()` tanpa perubahan API.
+- [x] Setup vault baru menghasilkan recovery key dan wajib dikonfirmasi.
+- [x] Unlock dengan recovery key berhasil dan memaksa membuat master password baru.
+- [x] Ganti master password tidak mengubah ciphertext kolom `*_enc` (diuji).
+- [x] Vault v1 bermigrasi ke v2 tanpa kehilangan data (test dengan baris `vault_meta` v1).
+- [x] Export vault dan kode lain tetap memakai `vault.encrypt()/decrypt()` tanpa perubahan API.
 
 ## Kriptografi akun (M12–M13)
 

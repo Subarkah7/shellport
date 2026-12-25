@@ -103,13 +103,23 @@ export const settings = sqliteTable('settings', {
   value: text('value', { mode: 'json' }).$type<unknown>().notNull()
 })
 
-/** Satu baris (id = 1). Menyimpan parameter derivasi kunci, bukan kuncinya. */
+/**
+ * Satu baris (id = 1). Menyimpan parameter derivasi kunci, bukan kuncinya.
+ * v1: kunci data = Argon2id(password, salt).
+ * v2: kunci data (DEK) acak, dibungkus oleh Argon2id(password, salt) dan oleh recovery key
+ *     (docs/SYNC-PLAN.md › M10). `verifierEnc` dienkripsi dengan DEK.
+ */
 export const vaultMeta = sqliteTable('vault_meta', {
   id: integer('id').primaryKey(),
   salt: text('salt').notNull(),
   argon2Params: text('argon2_params', { mode: 'json' }).$type<Argon2Params>().notNull(),
   verifierEnc: text('verifier_enc').notNull(),
-  version: integer('version').notNull()
+  version: integer('version').notNull(),
+  /** v2: DEK terbungkus kunci dari master password. */
+  dekWrappedPw: text('dek_wrapped_pw'),
+  /** v2: DEK terbungkus kunci dari recovery key; null = belum ada recovery key. */
+  dekWrappedRec: text('dek_wrapped_rec'),
+  recoveryCreatedAt: integer('recovery_created_at')
 })
 
 export interface Argon2Params {

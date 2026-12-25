@@ -19,6 +19,7 @@ import { FONT_PRESETS, TERMINAL_THEME_PRESETS } from '@renderer/features/termina
 import { BackupSection } from './BackupSection'
 import { AboutSection } from './AboutSection'
 import { Toggle } from './Toggle'
+import { SecuritySection } from './SecuritySection'
 
 const CURSOR_LABEL: Record<(typeof CURSOR_STYLES)[number], string> = {
   block: 'Blok ▇',
@@ -216,6 +217,7 @@ export function SettingsView(): React.JSX.Element {
             Vault juga terkunci saat laptop sleep atau layar dikunci. Mengunci vault menutup semua
             sesi SSH.
           </p>
+          <SecuritySection />
         </Section>
 
         <Section title="Backup & pindah perangkat">

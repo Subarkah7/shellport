@@ -8,6 +8,13 @@
       "when": 1797837454286,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798186337460,
+      "tag": "0001_vault_v2",
+      "breakpoints": true
     }
   ]
 }

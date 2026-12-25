@@ -6,6 +6,10 @@
 - **Pembaruan otomatis** — Windows dan Linux AppImage mengunduh versi baru di latar belakang dan
   memasangnya saat restart (dengan konfirmasi bila masih ada sesi/transfer/tunnel). macOS dan
   paket deb memberi tahu versi baru dan membuka halaman unduhan. Atur di Settings › Tentang & pembaruan.
+- **Recovery key** — vault baru wajib menyimpan recovery key (8 grup × 4 karakter). Lupa master
+  password? Pilih "Pakai recovery key" di layar terkunci lalu buat password baru. Vault lama
+  diperbarui otomatis saat dibuka dan diingatkan untuk membuat recovery key.
+- **Ganti master password** di Settings › Keamanan (data tidak dienkripsi ulang).
 
 ## v0.1.0
 
