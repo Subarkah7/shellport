@@ -12,7 +12,9 @@ const isMac = process.platform === 'darwin'
  * Shortcut terminal. Di Windows/Linux memakai Ctrl+Shift karena Ctrl+W/D/F/T dipakai shell
  * (hapus kata, EOF, maju karakter, ...). Di macOS memakai Cmd seperti Terminal/iTerm.
  */
-export const SHORTCUTS: Record<Exclude<UiCommand, `tab-${number}`>, string> = {
+type ShortcutCommand = Exclude<UiCommand, `tab-${number}` | 'about'>
+
+export const SHORTCUTS: Record<ShortcutCommand, string> = {
   'split-right': isMac ? 'Cmd+D' : 'Ctrl+Shift+D',
   'split-down': isMac ? 'Cmd+Shift+D' : 'Ctrl+Shift+E',
   'close-pane': isMac ? 'Cmd+W' : 'Ctrl+Shift+W',
@@ -33,10 +35,7 @@ function send(command: UiCommand): void {
   win?.webContents.send(IpcEvents.uiCommand, command)
 }
 
-function item(
-  label: string,
-  command: Exclude<UiCommand, `tab-${number}`>
-): MenuItemConstructorOptions {
+function item(label: string, command: ShortcutCommand): MenuItemConstructorOptions {
   return { label, accelerator: SHORTCUTS[command], click: () => send(command) }
 }
 
@@ -47,13 +46,19 @@ export function buildAppMenu(actions: MenuActions, opts: { dev: boolean }): void
     click: () => send(`tab-${i + 1}` as UiCommand)
   }))
 
+  // Dialog About in-app (sama di semua OS) menggantikan panel native.
+  const about: MenuItemConstructorOptions = {
+    label: 'Tentang Shellport',
+    click: () => send('about')
+  }
+
   const template: MenuItemConstructorOptions[] = [
     ...(isMac
       ? [
           {
             role: 'appMenu' as const,
             submenu: [
-              { role: 'about' as const },
+              about,
               { type: 'separator' as const },
               item('Settings…', 'open-settings'),
               { type: 'separator' as const },
@@ -130,7 +135,8 @@ export function buildAppMenu(actions: MenuActions, opts: { dev: boolean }): void
         { role: 'togglefullscreen' }
       ]
     },
-    { role: 'windowMenu' }
+    { role: 'windowMenu' },
+    ...(isMac ? [] : [{ label: 'Help', submenu: [about] }])
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }

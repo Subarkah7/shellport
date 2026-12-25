@@ -7,6 +7,8 @@ describe('shared IPC contract', () => {
       name: 'shellport',
       version: '0.1.0',
       platform: 'darwin',
+      arch: 'arm64',
+      osVersion: '15.2.0',
       versions: { electron: '45.0.0', chrome: '140.0.0', node: '22.0.0' }
     }
     expect(AppInfoSchema.parse(payload)).toEqual(payload)

@@ -47,6 +47,8 @@ export function runUiCommand(command: UiCommand): void {
       return usePalette.getState().setOpen(!usePalette.getState().open)
     case 'toggle-snippets':
       return useSnippetsStore.getState().togglePanel()
+    case 'about':
+      return // ditangani AboutDialog (di luar VaultGate, agar bisa dibuka saat terkunci)
     case 'open-settings':
       useUiStore.getState().setSection('settings')
       return store.setActive('home')

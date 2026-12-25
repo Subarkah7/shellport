@@ -8,6 +8,7 @@ import { useUiStore, type Section } from '@renderer/stores/ui'
 import { VaultGate } from '@renderer/features/vault/VaultGate'
 import { ErrorBoundary } from '@renderer/components/ErrorBoundary'
 import { Toaster } from '@renderer/components/Toaster'
+import { AboutDialog } from '@renderer/features/about/AboutDialog'
 import { HostsView } from '@renderer/features/hosts/HostsView'
 import { KeychainView } from '@renderer/features/keys/KeychainView'
 import { HostKeyDialog } from '@renderer/features/terminal/HostKeyDialog'
@@ -55,6 +56,7 @@ function App(): React.JSX.Element {
       <VaultGate>
         <Workspace />
       </VaultGate>
+      <AboutDialog />
       <Toaster />
     </ErrorBoundary>
   )

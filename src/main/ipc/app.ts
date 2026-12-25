@@ -8,6 +8,8 @@ export function registerAppIpc(): void {
     name: app.getName(),
     version: app.getVersion(),
     platform: process.platform,
+    arch: process.arch,
+    osVersion: process.getSystemVersion(),
     versions: {
       electron: process.versions.electron,
       chrome: process.versions.chrome,

@@ -54,6 +54,9 @@ export const AppInfoSchema = z.object({
   name: z.string(),
   version: z.string(),
   platform: z.string(),
+  arch: z.string(),
+  /** Versi OS (mis. "15.2.0") untuk info bug report. */
+  osVersion: z.string(),
   versions: z.object({
     electron: z.string(),
     chrome: z.string(),

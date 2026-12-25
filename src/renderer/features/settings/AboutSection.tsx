@@ -4,25 +4,7 @@ import type { UpdateState } from '@shared/update'
 import { Button } from '@renderer/components/ui/button'
 import { useUpdateStore } from '@renderer/stores/update'
 import { Toggle } from './Toggle'
-
-function statusText(s: UpdateState): string {
-  switch (s.phase) {
-    case 'idle':
-      return 'Belum diperiksa.'
-    case 'checking':
-      return 'Memeriksa pembaruan…'
-    case 'up-to-date':
-      return 'Kamu memakai versi terbaru.'
-    case 'available':
-      return `Versi ${s.latestVersion ?? ''} tersedia.`
-    case 'downloading':
-      return `Mengunduh versi ${s.latestVersion ?? ''}… ${s.percent ?? 0}%`
-    case 'downloaded':
-      return `Versi ${s.latestVersion ?? ''} siap dipasang. Restart untuk memperbarui.`
-    case 'error':
-      return s.error ?? 'Gagal memeriksa pembaruan.'
-  }
-}
+import { statusText } from './update-status'
 
 const MODE_NOTE: Record<UpdateState['mode'], string> = {
   auto: 'Pembaruan diunduh otomatis dan dipasang saat Shellport di-restart.',

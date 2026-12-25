@@ -69,6 +69,7 @@ export const UI_COMMANDS = [
   'open-settings',
   'command-palette',
   'toggle-snippets',
+  'about',
   'tab-1',
   'tab-2',
   'tab-3',

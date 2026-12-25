@@ -8,6 +8,8 @@ export type Theme = 'light' | 'dark'
 interface UiState {
   section: Section
   theme: Theme
+  aboutOpen: boolean
+  setAboutOpen: (open: boolean) => void
   setSection: (section: Section) => void
   toggleTheme: () => void
 }
@@ -28,6 +30,8 @@ function initialTheme(): Theme {
 export const useUiStore = create<UiState>()((set) => ({
   section: 'hosts',
   theme: initialTheme(),
+  aboutOpen: false,
+  setAboutOpen: (aboutOpen) => set({ aboutOpen }),
   setSection: (section) => set({ section }),
   toggleTheme: () =>
     set((s) => {
