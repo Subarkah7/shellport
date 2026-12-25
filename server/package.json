@@ -1,0 +1,38 @@
+{
+  "name": "shellport-sync-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shellport sync server (zero-knowledge, docs/SYNC-PLAN.md › M12)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "node build.mjs",
+    "start": "node dist/server.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "^11.3.1",
+    "argon2": "^0.45.3",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "nodemailer": "^11.1.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

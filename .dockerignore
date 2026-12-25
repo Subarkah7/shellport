@@ -1,0 +1,7 @@
+# Image server sync (server/Dockerfile) hanya butuh server/ dan src/shared.
+*
+!src/shared
+!server
+server/node_modules
+server/dist
+server/.env

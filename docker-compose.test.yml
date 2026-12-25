@@ -4,6 +4,7 @@
 #
 # - ssh        : 127.0.0.1:2222 dari laptop (juga dipakai sebagai jump host)
 # - ssh-target : TIDAK dibuka ke laptop; hanya bisa dijangkau dari "ssh" sebagai ssh-target:2222
+# - postgres   : 127.0.0.1:5433 untuk test server sync (user shellport / shellport-test)
 services:
   ssh:
     image: lscr.io/linuxserver/openssh-server:latest
@@ -29,4 +30,22 @@ services:
     hostname: ssh-target
     environment: *env
     volumes: *vols
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: shellport-test-postgres
+    environment:
+      - POSTGRES_USER=shellport
+      - POSTGRES_PASSWORD=shellport-test
+      - POSTGRES_DB=shellport
+    ports:
+      - '127.0.0.1:5433:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U shellport']
+      interval: 2s
+      timeout: 2s
+      retries: 30
     restart: unless-stopped

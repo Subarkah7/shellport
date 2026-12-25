@@ -80,7 +80,11 @@ export interface Device {
 }
 
 /** Satu "perangkat": DB sendiri, kunci vault lokal sendiri, kunci akun (syncKey) bersama. */
-export function makeDevice(server: FakeSyncServer, syncKey: Buffer, start = 1_000_000): Device {
+export function makeDevice(
+  server: { transport: () => SyncTransport },
+  syncKey: Buffer,
+  start = 1_000_000
+): Device {
   const h = memoryDb()
   const localKey = randomBytes(32)
   const box = {

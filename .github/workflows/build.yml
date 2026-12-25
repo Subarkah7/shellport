@@ -25,7 +25,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
       - run: npm ci
+      - run: npm run server:install
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -40,6 +44,12 @@ jobs:
           done
           sleep 3
       - run: npm run test:integration
+      - name: Sync server tests (Postgres)
+        run: |
+          for i in $(seq 1 30); do docker exec shellport-test-postgres pg_isready -U shellport && break; sleep 1; done
+          npm run test:server
+      - name: Sync server Docker image builds
+        run: docker build -f server/Dockerfile -t shellport-sync:ci .
 
       - name: E2E (Playwright + Electron)
         run: |

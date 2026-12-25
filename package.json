@@ -12,7 +12,8 @@
     "lint": "eslint --cache --max-warnings 0 .",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "typecheck:server": "npm --prefix server run typecheck",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web && npm run typecheck:server",
     "start": "electron-vite preview",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
@@ -25,6 +26,8 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "test:integration": "vitest run -c vitest.integration.config.mts",
+    "server:install": "npm --prefix server ci",
+    "test:server": "npm --prefix server test",
     "test:ssh:up": "docker compose -f docker-compose.test.yml up -d",
     "test:ssh:down": "docker compose -f docker-compose.test.yml down",
     "test:e2e": "electron-vite build && playwright test"

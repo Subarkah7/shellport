@@ -12,6 +12,9 @@ files:
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,vitest.config.mts,vitest.integration.config.mts,playwright.config.ts,docker-compose.test.yml,components.json}'
   - '!{docs/*,tests/*,scripts/*,build/*,CLAUDE.md,drizzle.config.ts,test-results/*,playwright-report/*}'
+  # Server sync (paket terpisah, image Docker sendiri) tidak ikut di app.
+  - '!server{,/**/*}'
+  - '!.dockerignore'
 asarUnpack:
   - resources/**
 # Modul native (N-API) memakai prebuild bawaan paket; jangan rebuild untuk Electron.

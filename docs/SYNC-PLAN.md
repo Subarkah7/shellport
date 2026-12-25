@@ -203,13 +203,27 @@ SyncRecord {
   semua input divalidasi Zod, log tanpa blob maupun token.
 - Test integrasi server memakai Postgres di Docker (`docker-compose.test.yml` ditambah service).
 
+**Catatan implementasi M12:**
+- Token akses **opak** (hash SHA-256 di DB, 15 menit) + refresh token berotasi (60 hari) — bukan JWT,
+  agar pencabutan perangkat langsung berlaku. Refresh lama dipakai lagi → perangkat dicabut.
+- Pencabutan tidak menghapus sesi: perangkat yang dicabut menerima `device_revoked` (bukan sekadar
+  `unauthorized`) sehingga app tahu harus menghapus data akun lokal (M13).
+- Recovery dua langkah: `/auth/recover/start` (bukti recoveryAuth → AK terbungkus recovery key) lalu
+  `/auth/recover/finish` (password baru). Semua sesi berakhir setelahnya.
+- `POST /sync/records` memproses batch per record: `409` bila ada konflik baseRev, record lain tetap
+  diterima; record yang melewati batas paket ada di `rejected` (tetap di outbox client).
+- Login perangkat baru saat kuota penuh → `403 device_limit` + daftar perangkat; client mengulang
+  dengan `replaceDeviceId`. Login ulang perangkat yang sama memakai `deviceId` (tidak terkena batas).
+- Trial dimulai otomatis pada request sync pertama (sekali per akun). Paket awal di-seed lewat
+  migrasi (`free` tanpa sync, `pro` 5 perangkat/500 host/100 key/500 snippet/100 tunnel, trial 14 hari).
+
 **AC M12:**
-- [ ] Register → verifikasi email → login → pull/push record berjalan (integration test).
-- [ ] Server tidak pernah menerima password, AK, atau recovery key mentah (diuji dengan memeriksa payload).
-- [ ] Prelogin untuk email tak terdaftar mengembalikan salt palsu yang konsisten.
-- [ ] Push dengan `baseRev` usang ditolak `409`.
-- [ ] Perangkat yang dicabut ditolak di request berikutnya.
-- [ ] Batas paket (perangkat, host, dst.) ditegakkan di server, bukan hanya di client.
+- [x] Register → verifikasi email → login → pull/push record berjalan (integration test).
+- [x] Server tidak pernah menerima password, AK, atau recovery key mentah (diuji dengan memeriksa payload).
+- [x] Prelogin untuk email tak terdaftar mengembalikan salt palsu yang konsisten.
+- [x] Push dengan `baseRev` usang ditolak `409`.
+- [x] Perangkat yang dicabut ditolak di request berikutnya.
+- [x] Batas paket (perangkat, host, dst.) ditegakkan di server, bukan hanya di client.
 
 ## M13 — Akun dan sync di aplikasi
 

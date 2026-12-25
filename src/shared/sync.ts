@@ -46,7 +46,21 @@ export interface PullResponse {
 export interface PushResponse {
   accepted: { type: SyncType; id: string; rev: number }[]
   conflicts: { type: SyncType; id: string }[]
+  /** Ditolak walau baseRev cocok (mis. melewati batas paket); tetap di outbox client. */
+  rejected?: { type: SyncType; id: string; reason: 'limit_exceeded' }[]
 }
+
+/** Maks. record per push / per halaman pull. */
+export const SYNC_BATCH_MAX = 500
+
+export const PushBodySchema = z.object({
+  records: z.array(PushRecordSchema).max(SYNC_BATCH_MAX)
+})
+
+export const PullQuerySchema = z.object({
+  since: z.coerce.number().int().nonnegative().default(0),
+  limit: z.coerce.number().int().min(1).max(SYNC_BATCH_MAX).default(SYNC_BATCH_MAX)
+})
 
 /** Transport ke server sync (HTTP di M13; palsu in-memory di test). */
 export interface SyncTransport {

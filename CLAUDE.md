@@ -113,6 +113,13 @@
   Engine menerapkan record dengan baris `sync_applying` (type,key) → entitas itu tidak dicatat, tapi
   efek turunannya (cascade/SET NULL) tetap dicatat & dikirim. Test: `tests/helpers/sync.ts`
   (`FakeSyncServer`, `makeDevice`); uji stres `SYNC_FUZZ_SEEDS=400 npx vitest run tests/unit/sync-engine.test.ts`.
+- Server sync (M12): paket terpisah di `server/` (Fastify + Postgres + Drizzle pg, bundle esbuild,
+  image `server/Dockerfile` dibangun dari root). Kontrak bersama: `src/shared/account.ts` & `sync.ts`
+  (jangan duplikasi di server). Kripto akun client: `src/main/account/account-crypto.ts` (murni).
+  `npm run typecheck` ikut mengecek server → butuh `npm run server:install`. Test server:
+  `npm run test:ssh:up` (ada Postgres 127.0.0.1:5433) lalu `npm run test:server`; `npm test` tidak
+  menjalankannya. Test server memakai engine M11 sungguhan lewat `httpTransport()` (app.inject).
+  Drizzle app (SQLite) ≠ drizzle server (pg): jangan campur operator `eq` antar keduanya.
 - SQLite: `ALTER TABLE ADD COLUMN` dengan default ekspresi gagal di tabel berisi data → pakai default
   konstan + `$defaultFn`, dan uji migrasi pada DB yang sudah berisi baris.
 - Rilis: feed `latest*.yml` ikut diunggah ke draft release; updater baru melihatnya setelah release
