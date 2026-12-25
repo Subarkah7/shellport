@@ -20,6 +20,8 @@
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
   --sidebar: oklch(0.985 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
 }
 
 .dark {
@@ -38,6 +40,8 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.55 0 0);
   --sidebar: oklch(0.2 0.01 260);
+  --popover: oklch(0.22 0.01 260);
+  --popover-foreground: oklch(0.96 0 0);
 }
 
 @theme inline {
@@ -59,6 +63,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
 }
 
 @layer base {
